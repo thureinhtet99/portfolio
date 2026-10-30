@@ -179,7 +179,7 @@ Defined once in `globals.css` `@layer components`:
 
 ### 6.5 Location Widget
 
-- Live, not static: `LocationMapClient` dynamically imports a Leaflet `MapContainer` (`ssr: false`) pinned to a geocoded residence city (dark CARTO tile layer, no zoom/attribution controls). Falls back to a hardcoded lat/lng if geocoding fails. Keep the dynamic import — Leaflet is not SSR-safe.
+- Live, not static: `LocationMapClient` dynamically imports a Leaflet `MapContainer` (`ssr: false`) pinned at the coordinates set in admin, or else a geocoded residence city (dark CARTO tile layer, no zoom/attribution controls). Falls back to a hardcoded lat/lng if there are none and geocoding fails. Keep the dynamic import — Leaflet is not SSR-safe.
 
 ### 6.6 Status Footer
 
@@ -380,7 +380,7 @@ Defined once in `globals.css` `@layer components`:
 
 ### 6.5 Location Widget
 
-- Live, not static: `LocationMapClient` dynamically imports a Leaflet `MapContainer` (`ssr: false`) pinned to a geocoded residence city (dark CARTO tile layer, no zoom/attribution controls). Falls back to a hardcoded lat/lng if geocoding fails. Keep the dynamic import — Leaflet is not SSR-safe.
+- Live, not static: `LocationMapClient` dynamically imports a Leaflet `MapContainer` (`ssr: false`) pinned at the coordinates set in admin, or else a geocoded residence city (dark CARTO tile layer, no zoom/attribution controls). Falls back to a hardcoded lat/lng if there are none and geocoding fails. Keep the dynamic import — Leaflet is not SSR-safe.
 
 ### 6.6 Status Footer
 

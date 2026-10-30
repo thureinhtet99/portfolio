@@ -7,6 +7,7 @@ import { ContributionsSection } from "@/features/home/components/contributions-s
 import { HomeView } from "@/features/home/components/home-view";
 import { WidgetSection } from "@/features/home/components/widget-section";
 import { getResidenceCoordinates } from "@/features/home/services/location.service";
+import { parseCoordinates } from "@/lib/coordinates";
 import { getProjects } from "@/features/projects/services/project.service";
 import { getWorkExperiences } from "@/features/timeline/services/work-experience.service";
 import { Suspense } from "react";
@@ -31,10 +32,16 @@ export default async function Home() {
   const linkedinUrl = settings.linkedinUrl || null;
   const facebookUrl = settings.facebookUrl || null;
 
+  // Coordinates set in /admin win; otherwise the residence is looked up.
+  const configuredLocation = parseCoordinates(
+    settings.residenceLat,
+    settings.residenceLng,
+  );
+
   const [featuredProjects, experiences, location] = await Promise.all([
     getProjects({ featured: true }),
     getWorkExperiences(),
-    getResidenceCoordinates(residence),
+    configuredLocation ?? getResidenceCoordinates(residence),
   ]);
 
   return (

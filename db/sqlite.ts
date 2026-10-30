@@ -13,11 +13,8 @@ export function resolveSqlitePath() {
 export function createSqliteDb() {
   const dbPath = resolveSqlitePath();
 
-  // Ensure directory exists
   const dir = path.dirname(dbPath);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 
   const sqlite = new Database(dbPath);
   return drizzle(sqlite, { schema });

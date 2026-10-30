@@ -1,37 +1,56 @@
 import type { Activity } from "@/components/ui/contribution-graph";
 import { unstable_cache } from "next/cache";
+import { fetchFromGitHub, fetchFromPublicApi } from "./fetch-contributions";
 
-type GitHubContributionsResponse = {
-  contributions: Activity[];
-};
+const DEFAULT_PUBLIC_API = "https://github-contributions-api.jogruber.de";
 
-// Throws on failure so `unstable_cache` never stores an error as a result.
+const errorMessage = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
+
+// Tries GitHub's own API first (when GITHUB_TOKEN is set), then the public
+// one. Throws when every source fails so `unstable_cache` never stores a
+// failure as a result.
 const fetchContributions = unstable_cache(
   async (username: string) => {
-    const res = await fetch(
-      `${process.env.GITHUB_CONTRIBUTIONS_API_URL || `https://github-contributions-api.jogruber.de`}/v4/${username}?y=last`,
-    );
-    if (!res.ok) {
-      throw new Error(`Contributions API responded with ${res.status}`);
+    const failures: string[] = [];
+
+    const token = process.env.GITHUB_TOKEN;
+    if (token) {
+      try {
+        return await fetchFromGitHub(username, token);
+      } catch (error) {
+        failures.push(`GitHub API: ${errorMessage(error)}`);
+      }
     }
-    const data = (await res.json()) as GitHubContributionsResponse;
-    return data.contributions ?? [];
+
+    try {
+      return await fetchFromPublicApi(
+        username,
+        process.env.GITHUB_CONTRIBUTIONS_API_URL || DEFAULT_PUBLIC_API,
+      );
+    } catch (error) {
+      failures.push(`public API: ${errorMessage(error)}`);
+    }
+
+    throw new Error(failures.join("; "));
   },
   ["github-contributions"],
   { revalidate: 86400 }, // Cache for 1 day (86400 seconds)
 );
 
 /**
- * Contributions for a GitHub user, cached for a day. A third-party outage
- * resolves to an empty graph instead of failing the page (or the build).
+ * Contributions for a GitHub user, cached for a day. Resolves to `null` when
+ * no source answered (so the page can say so) instead of failing the page or
+ * the build.
  */
 export async function getCachedContributions(
   username: string,
-): Promise<Activity[]> {
+): Promise<Activity[] | null> {
   try {
-    return await fetchContributions(username);
+    const contributions = await fetchContributions(username);
+    return contributions.length > 0 ? contributions : null;
   } catch (error) {
-    console.error("Failed to load GitHub contributions:", error);
-    return [];
+    console.error("Failed to load GitHub contributions:", errorMessage(error));
+    return null;
   }
 }

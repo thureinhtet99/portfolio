@@ -43,6 +43,9 @@ const settings: Record<string, string> = {
     "If you have a project that needs careful engineering, I'd like to hear about it.",
   ),
   residence: "Thailand",
+  // Skips the Nominatim lookup, so the map works offline (Thailand, roughly).
+  residenceLat: "15.87",
+  residenceLng: "100.99",
   available: "true",
   // AI assistant: on locally so it works as soon as ANTHROPIC_API_KEY is set.
   chatEnabled: "true",

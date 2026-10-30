@@ -2,6 +2,8 @@ export const SETTINGS_KEYS = {
   PROFILE_IMAGE: "profileImage",
   RESUME: "resume",
   RESIDENCE: "residence",
+  RESIDENCE_LAT: "residenceLat",
+  RESIDENCE_LNG: "residenceLng",
   AVAILABLE: "available",
   GITHUB_URL: "githubUrl",
   FACEBOOK_URL: "facebookUrl",

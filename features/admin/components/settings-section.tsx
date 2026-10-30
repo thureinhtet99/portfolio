@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { APP_CONFIG } from "@/config/app-config";
 import countries from "@/data/countries.json";
 import { useImageUpload } from "@/hooks/use-image-upload";
+import { parseCoordinates } from "@/lib/coordinates";
 import { FileText, Save, Upload } from "lucide-react";
 import Image from "next/image";
 import NextLink from "next/link";
@@ -21,6 +22,8 @@ const MAX_RESUME_SIZE_BYTES = 5 * 1024 * 1024;
 export default function SettingsSection() {
   const profileImageUpload = useImageUpload();
   const [residence, setResidence] = useState("Myanmar");
+  const [residenceLat, setResidenceLat] = useState("");
+  const [residenceLng, setResidenceLng] = useState("");
   const [available, setAvailable] = useState(true);
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -57,6 +60,8 @@ export default function SettingsSection() {
           }
           setResumeUrl(data.data.resume || null);
           setResidence(data.data.residence || "Myanmar");
+          setResidenceLat(data.data.residenceLat || "");
+          setResidenceLng(data.data.residenceLng || "");
           setAvailable(
             data.data.available === "true" || data.data.available === true,
           );
@@ -163,10 +168,29 @@ export default function SettingsSection() {
   };
 
   const handleSaveResidence = async () => {
+    const lat = residenceLat.trim();
+    const lng = residenceLng.trim();
+
+    // Both or neither: a lone value would be ignored by the homepage.
+    if (Boolean(lat) !== Boolean(lng)) {
+      toast.error("Enter both latitude and longitude, or leave both empty");
+      return;
+    }
+    if (lat && !parseCoordinates(lat, lng)) {
+      toast.error(
+        "Latitude must be between -90 and 90, longitude between -180 and 180",
+      );
+      return;
+    }
+
     setIsSaving(true);
     try {
-      const data = await saveSetting(SETTINGS_KEYS.RESIDENCE, residence);
-      if (data.success) {
+      const results = await Promise.all([
+        saveSetting(SETTINGS_KEYS.RESIDENCE, residence),
+        saveSetting(SETTINGS_KEYS.RESIDENCE_LAT, lat),
+        saveSetting(SETTINGS_KEYS.RESIDENCE_LNG, lng),
+      ]);
+      if (results.every((result) => result.success)) {
         toast.success("Residence updated successfully!");
       } else {
         throw new Error("Failed to save");
@@ -349,6 +373,34 @@ export default function SettingsSection() {
                 <option key={country.code} value={country.name} />
               ))}
             </datalist>
+          </div>
+          <div className="space-y-2">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="residence-lat">Latitude (optional)</Label>
+                <Input
+                  id="residence-lat"
+                  inputMode="decimal"
+                  value={residenceLat}
+                  onChange={(e) => setResidenceLat(e.target.value)}
+                  placeholder="15.87"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="residence-lng">Longitude (optional)</Label>
+                <Input
+                  id="residence-lng"
+                  inputMode="decimal"
+                  value={residenceLng}
+                  onChange={(e) => setResidenceLng(e.target.value)}
+                  placeholder="100.99"
+                />
+              </div>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Pins the homepage map at these coordinates. Leave both empty to
+              look the residence up automatically.
+            </p>
           </div>
           <Button
             className="w-full"

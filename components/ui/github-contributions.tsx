@@ -24,11 +24,35 @@ export function GitHubContributions({
   githubProfileUrl,
   className,
 }: {
-  contributions: Promise<Activity[]>;
+  /** Resolves to `null` when GitHub could not be reached. */
+  contributions: Promise<Activity[] | null>;
   githubProfileUrl: string;
   className?: string;
 }) {
   const data = use(contributions);
+
+  if (!data) {
+    return (
+      <p
+        role="status"
+        className="flex h-40.5 w-full items-center justify-center px-2 text-center text-sm text-muted-foreground"
+      >
+        <span>
+          The contribution graph is unavailable right now. You can still see it
+          on{" "}
+          <a
+            className="link-underline"
+            href={githubProfileUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+          .
+        </span>
+      </p>
+    );
+  }
 
   return (
     <ContributionGraph
