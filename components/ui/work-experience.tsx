@@ -84,22 +84,27 @@ export type ExperienceItemProps = {
 
 export function ExperienceItem({ experience }: ExperienceItemProps) {
   return (
-    <div className="space-y-1 py-1">
+    <div className="space-y-2">
       <div className="flex items-center gap-3">
         <div className="flex size-6 shrink-0 items-center justify-center">
           {experience.companyLogo ? (
             <img
               src={experience.companyLogo}
-              alt={experience.companyName}
+              alt=""
               className="size-6 rounded-full"
               aria-hidden
             />
           ) : (
-            <span />
+            <span
+              className="flex size-6 items-center justify-center rounded-full bg-muted text-xs uppercase text-muted-foreground"
+              aria-hidden
+            >
+              {experience.companyName.trim().charAt(0)}
+            </span>
           )}
         </div>
 
-        <h3 className="min-w-0 text-base leading-snug text-white break-words sm:text-lg">
+        <h3 className="min-w-0 text-base leading-snug font-medium text-foreground break-words sm:text-lg">
           {experience.companyWebsite ? (
             <a
               className="hover:bg-primary hover:text-background"
@@ -115,7 +120,7 @@ export function ExperienceItem({ experience }: ExperienceItemProps) {
         </h3>
       </div>
 
-      <div className="relative space-y-4 before:absolute before:left-3 before:h-full before:w-px before:bg-border">
+      <div className="space-y-4">
         {experience.positions.map((position) => (
           <ExperiencePositionItem key={position.id} position={position} />
         ))}
@@ -155,7 +160,10 @@ export function ExperiencePositionItem({
       disabled={!position.description}
       asChild
     >
-      <div className="relative last:before:absolute last:before:h-full last:before:w-4 last:before:bg-background">
+      <div
+        data-position-year={start.match(/\d{4}/)?.[0]}
+        className="relative not-last:after:absolute not-last:after:top-3 not-last:after:-bottom-4 not-last:after:left-3 not-last:after:w-px not-last:after:bg-border"
+      >
         <CollapsibleTrigger
           className={cn(
             "group/experience-position not-prose block w-full text-left select-none",
@@ -165,17 +173,21 @@ export function ExperiencePositionItem({
         >
           <div className="relative z-1 mb-1 flex items-start gap-3 text-base">
             <div
-              className={cn(
-                "flex size-6 shrink-0 items-center justify-center rounded-lg",
-                "bg-muted text-muted-foreground",
-                "[&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-              )}
-            />
-            {/* {position.icon ?? <BriefcaseBusinessIcon />} */}
+              className="flex size-6 shrink-0 items-center justify-center"
+              aria-hidden
+            >
+              <span
+                className={cn(
+                  "size-2 rounded-full",
+                  isOngoing ? "bg-primary" : "bg-muted-foreground/50",
+                )}
+              />
+            </div>
 
-            <h3 className="min-w-0 flex-1 text-base break-words text-balance text-foreground sm:text-lg">
+            {/* A span, not a heading: headings are not allowed inside a button. */}
+            <span className="block min-w-0 flex-1 text-base break-words text-balance text-foreground sm:text-lg">
               {position.title}
-            </h3>
+            </span>
 
             <div className="shrink-0 text-muted-foreground group-disabled/experience-position:hidden [&_svg]:h-lh [&_svg]:w-4">
               <ChevronsUpDownIcon ref={chevronsUpDownIconRef} duration={0.15} />

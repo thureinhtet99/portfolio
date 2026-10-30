@@ -1,3 +1,4 @@
+import CustomLoading from "@/components/shared/custom-loading";
 import {
   getSettings,
   incrementSiteViews,
@@ -58,9 +59,8 @@ export default async function Home() {
     >
       <Suspense
         fallback={
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-            <div className="h-48 rounded-md border border-muted-foreground/20 bg-muted/30 animate-pulse" />
-            <div className="h-48 rounded-md border border-muted-foreground/20 bg-muted/30 animate-pulse" />
+          <div className="flex min-h-50 items-center justify-center">
+            <CustomLoading />
           </div>
         }
       >

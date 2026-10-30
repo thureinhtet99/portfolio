@@ -1,116 +1,68 @@
 "use client";
 
-import type { ExperienceItemType } from "@/components/ui/work-experience";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
-import { useMemo, useRef } from "react";
 
-type Props = {
-  experiences: ExperienceItemType[];
-  entryHeights: number[];
-  onYearClick: (idx: number) => void;
+export type YearMarker = {
+  year: string;
+  /** Distance from the top of the entries column to the position that starts in this year. */
+  top: number;
+  /** Index of the experience entry the marker scrolls to. */
+  entryIdx: number;
 };
 
-function extractYear(dateStr: string): string {
-  const match = dateStr.match(/(\d{4})/);
-  return match ? match[1] : "";
-}
+type Props = {
+  markers: YearMarker[];
+  totalHeight: number;
+  onYearClick: (entryIdx: number) => void;
+};
 
-export function TimelineYearRail({
-  experiences,
-  entryHeights,
-  onYearClick,
-}: Props) {
-  const isMobile = useIsMobile();
-  const railRef = useRef<HTMLDivElement>(null);
+// Marker rows are as tall as a position title (28px at `sm` and up), so the
+// dot sits on the title's centre line.
+const MARKER_HALF_HEIGHT = 14;
 
-  // Calculate total height from entry heights
-  const totalHeight = useMemo(
-    () => entryHeights.reduce((sum, h) => sum + h, 0),
-    [entryHeights],
-  );
+// Desktop only. It is hidden with CSS rather than a JS media query, so the
+// server-rendered HTML never flashes the rail on a phone.
+export function TimelineYearRail({ markers, totalHeight, onYearClick }: Props) {
+  if (markers.length === 0) return null;
 
-  // Calculate Y position for each year label (aligned with company name at top of entry)
-  const yearPositions = useMemo(() => {
-    const positions: { year: string; y: number }[] = [];
-    let accHeight = 0;
-
-    for (let i = 0; i < experiences.length; i++) {
-      const exp = experiences[i];
-      // Get all years for this experience's positions
-      const yearsForEntry = new Set<string>();
-      for (const pos of exp.positions) {
-        const startYear = extractYear(pos.employmentPeriod.start);
-
-        if (startYear) yearsForEntry.add(startYear);
-      }
-
-      // Position year labels at the top of this entry (where company name is)
-      for (const year of yearsForEntry) {
-        if (!positions.find((p) => p.year === year)) {
-          positions.push({ year, y: accHeight });
-        }
-      }
-      accHeight += entryHeights[i] || 0;
-    }
-
-    return positions.sort((a, b) => b.year.localeCompare(a.year));
-  }, [experiences, entryHeights]);
-
-  const findEntryIdx = (year: string) =>
-    experiences.findIndex((exp) =>
-      exp.positions.some((pos) => {
-        const startYear = extractYear(pos.employmentPeriod.start);
-        const endYear = pos.employmentPeriod.end
-          ? extractYear(pos.employmentPeriod.end)
-          : startYear;
-        return year >= startYear && year <= endYear;
-      }),
-    );
-
-  if (isMobile) return null;
-
-  // Line endpoints: centered on first and last circle
-  const lineTop = yearPositions.length > 0 ? yearPositions[0].y + 12 : 0;
-  const lineBottom =
-    yearPositions.length > 0
-      ? totalHeight - yearPositions[yearPositions.length - 1].y - 12
-      : 0;
+  const first = markers[0];
+  const last = markers[markers.length - 1];
 
   return (
     <div
-      ref={railRef}
-      className="relative flex flex-col w-16 shrink-0"
-      style={{ height: totalHeight || "100%" }}
+      className="relative mr-4 hidden w-24 shrink-0 md:block"
+      style={{ height: totalHeight || undefined }}
     >
-      {/* Connecting line */}
+      {/* Connecting line, from the first dot to the last */}
       <div
-        className="absolute right-3 w-px bg-muted-foreground/40"
-        style={{ top: lineTop, bottom: lineBottom }}
+        aria-hidden="true"
+        className="absolute right-2 w-px bg-muted-foreground/40"
+        style={{
+          top: first.top + MARKER_HALF_HEIGHT,
+          height: last.top - first.top,
+        }}
       />
 
-      {/* Year labels */}
-      {yearPositions.map(({ year, y }) => {
-        // Find the first experience that has this year
-        const entryIdx = findEntryIdx(year);
-        return (
-          <button
-            key={year}
-            type="button"
-            onClick={() => onYearClick(entryIdx)}
-            className={cn(
-              "absolute right-0 flex items-center gap-2",
-              "text-xs text-muted-foreground hover:text-primary transition-colors cursor-pointer",
-              "group/year",
-            )}
-            style={{ top: y }}
-          >
-            <span className="tabular-nums text-3xl leading-none text-muted-foreground/60 hover:text-primary">
-              {year}
-            </span>
-          </button>
-        );
-      })}
+      {markers.map(({ year, top, entryIdx }) => (
+        <button
+          key={year}
+          type="button"
+          onClick={() => onYearClick(entryIdx)}
+          aria-label={`Jump to ${year}`}
+          className={cn(
+            "group/year absolute right-0 flex h-7 cursor-pointer items-center pr-6",
+            "text-muted-foreground/60 transition-colors hover:text-primary",
+            "focus-visible:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+          )}
+          style={{ top }}
+        >
+          <span className="text-2xl leading-none tabular-nums">{year}</span>
+          <span
+            aria-hidden="true"
+            className="absolute top-1/2 right-[3.5px] size-2.5 -translate-y-1/2 rounded-full border border-muted-foreground/60 bg-background transition-colors group-hover/year:border-primary group-hover/year:bg-primary group-focus-visible/year:border-primary group-focus-visible/year:bg-primary"
+          />
+        </button>
+      ))}
     </div>
   );
 }

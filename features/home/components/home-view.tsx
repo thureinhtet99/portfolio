@@ -281,11 +281,11 @@ export function HomeView({
                   <LuMessageCircleMore className="h-4 w-4 text-primary" />
                   Leave a message
                 </h3>
-                <p className="text-sm mb-4">
+                <p className="text-sm">
                   Always open to great projects and good conversations.
                 </p>
               </div>
-              <Button asChild size="sm" className="w-full sm:w-1/2">
+              <Button asChild size="sm" className="w-full sm:w-1/2 self-end">
                 <Link href="/contact" className="flex items-center gap-2">
                   <Mail className="h-4 w-4" />
                   Send me

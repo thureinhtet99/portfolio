@@ -188,7 +188,9 @@ Defined once in `globals.css` `@layer components`:
 
 ### 6.7 Experiences (homepage)
 
-- `WorkExperienceWithRail` renders collapsible per-position entries (`components/ui/work-experience.tsx`) with a synced `TimelineYearRail` that highlights the year matching the currently-expanded/most-visible entry
+- `WorkExperienceWithRail` renders collapsible per-position entries (`components/ui/work-experience.tsx`): a dot per position on a connector line (`bg-primary` for the ongoing role), a company row with logo or first-letter fallback, and a gap between companies made of padding inside each entry.
+- From `md` up, `TimelineYearRail` sits on the left: one year label and dot per start year, placed at the measured top of the position that starts that year (it follows expand/collapse). Clicking a year scrolls to that entry. It is hidden with CSS, never with a JS media query, so it does not flash on phones.
+- Below `md` the rail is replaced by a small year label with a hairline above each company.
 
 ### 6.8 Placeholder pages
 
@@ -387,7 +389,9 @@ Defined once in `globals.css` `@layer components`:
 
 ### 6.7 Experiences (homepage)
 
-- `WorkExperienceWithRail` renders collapsible per-position entries (`components/ui/work-experience.tsx`) with a synced `TimelineYearRail` that highlights the year matching the currently-expanded/most-visible entry
+- `WorkExperienceWithRail` renders collapsible per-position entries (`components/ui/work-experience.tsx`): a dot per position on a connector line (`bg-primary` for the ongoing role), a company row with logo or first-letter fallback, and a gap between companies made of padding inside each entry.
+- From `md` up, `TimelineYearRail` sits on the left: one year label and dot per start year, placed at the measured top of the position that starts that year (it follows expand/collapse). Clicking a year scrolls to that entry. It is hidden with CSS, never with a JS media query, so it does not flash on phones.
+- Below `md` the rail is replaced by a small year label with a hairline above each company.
 
 ### 6.8 Placeholder pages
 
