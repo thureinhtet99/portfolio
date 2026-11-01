@@ -1,6 +1,7 @@
 import { db } from "@/db/client";
 import { project } from "@/db/schema";
 import { getProjects } from "@/features/projects/services/project.service";
+import { CACHE_TAGS, expireCache } from "@/lib/cache-tags";
 import { UnauthorizedError, requireAdminSession } from "@/lib/require-admin";
 import { v2 as cloudinary } from "cloudinary";
 import { eq } from "drizzle-orm";
@@ -89,7 +90,6 @@ export async function POST(req: NextRequest) {
       image,
       githubUrl,
       liveUrl,
-      objectives,
       collaborators,
       demoCredentials,
       featured,
@@ -116,7 +116,6 @@ export async function POST(req: NextRequest) {
       image: image || null,
       githubUrl: githubUrl || null,
       liveUrl: liveUrl || null,
-      objectives: objectives ? JSON.stringify(objectives) : null,
       collaborators: collaborators ? JSON.stringify(collaborators) : null,
       demoCredentials: demoCredentials
         ? demoCredentials.length > 0
@@ -130,6 +129,7 @@ export async function POST(req: NextRequest) {
     };
 
     await db.insert(project).values(insertData);
+    expireCache(CACHE_TAGS.projects);
 
     return NextResponse.json({
       success: true,
@@ -143,7 +143,6 @@ export async function POST(req: NextRequest) {
         technologies,
         githubUrl,
         liveUrl,
-        objectives,
         collaborators,
         demoCredentials,
         featured,
@@ -185,7 +184,6 @@ export async function PUT(req: NextRequest) {
       image,
       githubUrl,
       liveUrl,
-      objectives,
       demoCredentials,
       featured,
     } = body;
@@ -209,7 +207,6 @@ export async function PUT(req: NextRequest) {
         image: image || null,
         githubUrl: githubUrl || null,
         liveUrl: liveUrl || null,
-        objectives: objectives ? JSON.stringify(objectives) : null,
         collaborators: collaborators ? JSON.stringify(collaborators) : null,
         demoCredentials: demoCredentials
           ? demoCredentials.length > 0
@@ -220,6 +217,7 @@ export async function PUT(req: NextRequest) {
         updatedAt: new Date(),
       })
       .where(eq(project.id, id));
+    expireCache(CACHE_TAGS.projects);
 
     return NextResponse.json({
       success: true,
@@ -233,7 +231,6 @@ export async function PUT(req: NextRequest) {
         technologies,
         githubUrl,
         liveUrl,
-        objectives,
         collaborators,
         demoCredentials,
         featured,
@@ -277,6 +274,7 @@ export async function PATCH(req: NextRequest) {
           .where(eq(project.id, proj.id)),
       ),
     );
+    expireCache(CACHE_TAGS.projects);
 
     return NextResponse.json({
       success: true,
@@ -352,6 +350,7 @@ export async function DELETE(req: NextRequest) {
     }
 
     await db.delete(project).where(eq(project.id, id));
+    expireCache(CACHE_TAGS.projects);
 
     return NextResponse.json({
       success: true,

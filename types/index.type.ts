@@ -55,7 +55,6 @@ export type ProjectType = {
   image?: string;
   githubUrl?: string;
   liveUrl?: string;
-  objectives?: string[];
   collaborators?: string[];
   demoCredentials?: DemoCredentialType[];
   featured?: boolean;

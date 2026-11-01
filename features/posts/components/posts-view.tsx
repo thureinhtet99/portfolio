@@ -1,5 +1,6 @@
 "use client";
 
+import EmptyState from "@/components/shared/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { PostType } from "@/types/index.type";
 import { format } from "date-fns";
@@ -21,7 +22,7 @@ export function PostsView({ posts }: { posts: PostType[] }) {
                   <Link
                     href={`/posts/${post.slug}`}
                     transitionTypes={["nav-forward"]}
-                    className="group block space-y-4"
+                    className="group block space-y-4 pb-6 border-b"
                   >
                     <ViewTransition
                       name={`post-title-${post.slug}`}
@@ -34,11 +35,6 @@ export function PostsView({ posts }: { posts: PostType[] }) {
                     <p className="text-xs text-muted-foreground">
                       {format(new Date(post.createdAt), "dd MMM yyyy")}
                     </p>
-                    {post.excerpt && (
-                      <p className="text-sm leading-relaxed line-clamp-3">
-                        {post.excerpt}
-                      </p>
-                    )}
                     {post.tags && post.tags.length > 0 && (
                       <div className="flex flex-wrap items-center gap-1.5 pt-1">
                         <Tag className="h-4 w-4" />
@@ -50,12 +46,17 @@ export function PostsView({ posts }: { posts: PostType[] }) {
                         ))}
                       </div>
                     )}
+                    {post.excerpt && (
+                      <p className="text-sm leading-relaxed line-clamp-3">
+                        {post.excerpt}
+                      </p>
+                    )}
                   </Link>
                 </article>
               ))}
             </div>
           ) : (
-            <p className=" text-sm">No posts yet.</p>
+            <EmptyState message="No posts yet" />
           )}
         </div>
       </section>

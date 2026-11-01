@@ -43,7 +43,6 @@ type Props = {
   technologies: string;
   githubUrl: string;
   liveUrl: string;
-  objectives: string;
   collaborators: string;
   image: string;
   demoUserEmail: string;
@@ -62,7 +61,6 @@ const createEmptyForm = (): Props => ({
   technologies: "",
   githubUrl: "",
   liveUrl: "",
-  objectives: "",
   collaborators: "",
   image: "",
   demoUserEmail: "",
@@ -138,9 +136,6 @@ export default function ProjectsSection() {
         : undefined,
       githubUrl: data.githubUrl || undefined,
       liveUrl: data.liveUrl || undefined,
-      objectives: data.objectives
-        ? data.objectives.split("\n").filter((item) => item.trim())
-        : undefined,
       collaborators: data.collaborators
         ? data.collaborators.split("\n").filter((item) => item.trim())
         : undefined,
@@ -188,7 +183,6 @@ export default function ProjectsSection() {
       technologies: project.technologies ? project.technologies.join(", ") : "",
       githubUrl: project.githubUrl || "",
       liveUrl: project.liveUrl || "",
-      objectives: project.objectives ? project.objectives.join("\n") : "",
       collaborators: project.collaborators
         ? project.collaborators.join("\n")
         : "",
@@ -500,17 +494,6 @@ function ProjectForm({
           />
         </div>
         <div className="space-y-2">
-          <Label>Objectives (one per line)</Label>
-          <Textarea
-            value={formData.objectives}
-            onChange={(e) =>
-              setFormData({ ...formData, objectives: e.target.value })
-            }
-            placeholder="• Objective 1&#10;• Objective 2&#10;• Objective 3"
-            rows={4}
-          />
-        </div>
-        <div className="space-y-2">
           <Label>Additional Collaborators (optional)</Label>
           <p className="text-xs text-muted-foreground">
             GitHub contributors are auto-fetched from the repo. Use this field
@@ -768,23 +751,6 @@ function ProjectCard({
                   {tech}
                 </Badge>
               ))}
-            </div>
-          )}
-
-          {/* Objectives */}
-          {project.objectives && project.objectives.length > 0 && (
-            <div className="mt-2">
-              <p className="text-sm font-medium mb-1">Objectives:</p>
-              <ul className="list-disc list-inside space-y-1.5 text-sm">
-                {project.objectives.map((objective, idx) => (
-                  <li
-                    key={idx}
-                    className="text-muted-foreground wrap-break-word leading-relaxed"
-                  >
-                    {objective}
-                  </li>
-                ))}
-              </ul>
             </div>
           )}
 

@@ -25,7 +25,6 @@ export function ProjectDetailView({
     ? project.collaborators
     : [];
 
-  // Parse org/repo from githubUrl
   const githubParts = project.githubUrl?.split("/").slice(-2) || [];
   const org = githubParts[0] || "owner";
   const repo =
@@ -36,9 +35,9 @@ export function ProjectDetailView({
       <section className="px-6 py-12">
         <div className="mx-auto max-w-3xl space-y-6">
           <ViewTransition name={`project-image-${project.slug}`}>
-            <div className="bg-muted-foreground p-6 rounded-lg">
+            <div className="rounded-md border border-muted-foreground/20 overflow-hidden ">
               {/* Terminal preview area */}
-              <div className="relative rounded-lg overflow-hidden bg-background">
+              <div className="relative overflow-hidden bg-background">
                 {/* Terminal header */}
                 <div className="flex items-center px-3 justify-between">
                   <TerminalDots />
@@ -78,40 +77,38 @@ export function ProjectDetailView({
           {/* Project Info */}
           <div className="space-y-6">
             <ViewTransition name={`project-title-${project.slug}`}>
-              <div className="flex flex-col sm:flex-row gap-6 justify-between items-center">
-                <h1 className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] flex items-center justify-center sm:justify-start">
-                  {project.title}
-                </h1>
-                {/* Links */}
-                <div className="flex items-center justify-center sm:justify-start gap-6">
-                  {project.startDate && (
-                    <span className="flex items-center text-xs gap-1">
-                      {format(new Date(project.startDate), "MMM yyyy")}
-                    </span>
-                  )}
-                  {project.githubUrl && (
-                    <Link
-                      href={project.githubUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`View ${project.title} source on GitHub`}
-                      className="inline-flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors"
-                    >
-                      <FaGithub className="h-4 w-4" aria-hidden="true" />
-                    </Link>
-                  )}
-                  {project.liveUrl && (
-                    <Link
-                      href={project.liveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Open ${project.title} live demo`}
-                      className="inline-flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors"
-                    >
-                      <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                    </Link>
-                  )}
-                </div>
+              <h1 className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] flex items-center justify-center sm:justify-start">
+                {project.title}
+              </h1>
+              {/* Links */}
+              <div className="flex items-center justify-center sm:justify-start gap-6">
+                {project.startDate && (
+                  <span className="flex items-center text-sm gap-1">
+                    {format(new Date(project.startDate), "MMM yyyy")}
+                  </span>
+                )}
+                {project.githubUrl && (
+                  <Link
+                    href={project.githubUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`View ${project.title} source on GitHub`}
+                    className="inline-flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors"
+                  >
+                    <FaGithub className="h-5 w-5" aria-hidden="true" />
+                  </Link>
+                )}
+                {project.liveUrl && (
+                  <Link
+                    href={project.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Open ${project.title} live demo`}
+                    className="inline-flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors"
+                  >
+                    <ExternalLink className="h-5 w-5" aria-hidden="true" />
+                  </Link>
+                )}
               </div>
             </ViewTransition>
 
@@ -142,22 +139,6 @@ export function ProjectDetailView({
               <div className="prose prose-base prose-invert sm:prose-lg">
                 <ReactMarkdown>{project.description}</ReactMarkdown>
               </div>
-            )}
-
-            {project.objectives && (
-              <>
-                <hr className="border-muted-foreground/20 my-10" />
-                <h2 className=" text-2xl font-bold tracking-[-0.03em]">
-                  Objective{project.objectives.length > 1 ? "s" : ""}:
-                </h2>
-                <ul className="list-disc list-inside space-y-1.5 text-muted-foreground">
-                  {project.objectives.map((objective, idx) => (
-                    <li key={idx} className="wrap-break-word leading-relaxed">
-                      {objective}
-                    </li>
-                  ))}
-                </ul>
-              </>
             )}
           </div>
         </div>

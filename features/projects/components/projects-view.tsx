@@ -1,5 +1,6 @@
 "use client";
 
+import EmptyState from "@/components/shared/empty-state";
 import { ProjectShowcaseCard } from "./project-showcase-card";
 
 type Project = {
@@ -11,7 +12,6 @@ type Project = {
   image?: string;
   githubUrl?: string;
   liveUrl?: string;
-  objectives?: string[];
   keyChallenges?: string[];
   featured?: boolean;
 };
@@ -31,7 +31,7 @@ export default function ProjectsView({ projects }: { projects: Project[] }) {
               ))}
             </div>
           ) : (
-            <p className=" text-sm text-muted-foreground">No projects yet.</p>
+            <EmptyState message="No projects yet" />
           )}
         </div>
       </section>

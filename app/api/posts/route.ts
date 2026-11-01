@@ -1,6 +1,7 @@
 import { db } from "@/db/client";
 import { post } from "@/db/schema";
 import { getPublishedPosts } from "@/features/posts/services/post.service";
+import { CACHE_TAGS, expireCache } from "@/lib/cache-tags";
 import { UnauthorizedError, requireAdminSession } from "@/lib/require-admin";
 import { asc, eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
@@ -79,6 +80,7 @@ export async function POST(req: NextRequest) {
       createdAt: now,
       updatedAt: now,
     });
+    expireCache(CACHE_TAGS.posts);
 
     return NextResponse.json({
       success: true,
@@ -128,6 +130,7 @@ export async function PUT(req: NextRequest) {
         updatedAt: new Date(),
       })
       .where(eq(post.id, id));
+    expireCache(CACHE_TAGS.posts);
 
     return NextResponse.json({
       success: true,
@@ -170,6 +173,7 @@ export async function PATCH(req: NextRequest) {
           .where(eq(post.id, p.id)),
       ),
     );
+    expireCache(CACHE_TAGS.posts);
 
     return NextResponse.json({
       success: true,
@@ -213,6 +217,7 @@ export async function DELETE(req: NextRequest) {
     }
 
     await db.delete(post).where(eq(post.id, id));
+    expireCache(CACHE_TAGS.posts);
 
     return NextResponse.json({
       success: true,

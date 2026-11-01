@@ -1,6 +1,7 @@
 import { db } from "@/db/client";
 import { workExperience } from "@/db/schema";
 import { asc } from "drizzle-orm";
+import { CACHE_TAGS, CONTENT_REVALIDATE_SECONDS } from "@/lib/cache-tags";
 import { unstable_cache } from "next/cache";
 
 function safeParseJson<T>(value: string | null, fallback: T): T {
@@ -32,5 +33,8 @@ export const getWorkExperiences = unstable_cache(
     }));
   },
   ["work-experiences"],
-  { revalidate: 600 },
+  {
+    revalidate: CONTENT_REVALIDATE_SECONDS,
+    tags: [CACHE_TAGS.workExperiences],
+  },
 );

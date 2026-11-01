@@ -1,6 +1,7 @@
 import { db } from "@/db/client";
 import { timeline } from "@/db/schema";
 import { getTimelines } from "@/features/timeline/services/timeline.service";
+import { CACHE_TAGS, expireCache } from "@/lib/cache-tags";
 import { UnauthorizedError, requireAdminSession } from "@/lib/require-admin";
 import { eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
@@ -51,6 +52,7 @@ export async function POST(req: NextRequest) {
       createdAt: now,
       updatedAt: now,
     });
+    expireCache(CACHE_TAGS.timelines);
 
     return NextResponse.json({
       success: true,
@@ -99,6 +101,7 @@ export async function PUT(req: NextRequest) {
         updatedAt: new Date(),
       })
       .where(eq(timeline.id, id));
+    expireCache(CACHE_TAGS.timelines);
 
     return NextResponse.json({
       success: true,
@@ -141,6 +144,7 @@ export async function PATCH(req: NextRequest) {
           .where(eq(timeline.id, m.id)),
       ),
     );
+    expireCache(CACHE_TAGS.timelines);
 
     return NextResponse.json({
       success: true,
@@ -176,6 +180,7 @@ export async function DELETE(req: NextRequest) {
     }
 
     await db.delete(timeline).where(eq(timeline.id, id));
+    expireCache(CACHE_TAGS.timelines);
 
     return NextResponse.json({
       success: true,

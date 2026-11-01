@@ -57,6 +57,13 @@
       "when": 1793348705421,
       "tag": "0007_previous_marvel_apes",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1793523891891,
+      "tag": "0008_remove_project_objectives",
+      "breakpoints": true
     }
   ]
 }

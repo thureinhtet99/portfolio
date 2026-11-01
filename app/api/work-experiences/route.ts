@@ -1,6 +1,7 @@
 import { db } from "@/db/client";
 import { workExperience } from "@/db/schema";
 import { getWorkExperiences } from "@/features/timeline/services/work-experience.service";
+import { CACHE_TAGS, expireCache } from "@/lib/cache-tags";
 import { UnauthorizedError, requireAdminSession } from "@/lib/require-admin";
 import { eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
@@ -52,6 +53,7 @@ export async function POST(req: NextRequest) {
       createdAt: now,
       updatedAt: now,
     });
+    expireCache(CACHE_TAGS.workExperiences);
 
     return NextResponse.json({
       success: true,
@@ -111,6 +113,7 @@ export async function PUT(req: NextRequest) {
         updatedAt: new Date(),
       })
       .where(eq(workExperience.id, id));
+    expireCache(CACHE_TAGS.workExperiences);
 
     return NextResponse.json({
       success: true,
@@ -150,6 +153,7 @@ export async function PATCH(req: NextRequest) {
           .where(eq(workExperience.id, timeline.id));
       }),
     );
+    expireCache(CACHE_TAGS.workExperiences);
 
     return NextResponse.json({
       success: true,
@@ -184,6 +188,7 @@ export async function DELETE(req: NextRequest) {
     }
 
     await db.delete(workExperience).where(eq(workExperience.id, id));
+    expireCache(CACHE_TAGS.workExperiences);
 
     return NextResponse.json({
       success: true,

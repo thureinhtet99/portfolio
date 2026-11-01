@@ -117,8 +117,6 @@ export async function buildContextDocs(): Promise<ContextDoc[]> {
           project.startDate && `Started: ${project.startDate}`,
           project.technologies?.length &&
             `Technologies: ${project.technologies.join(", ")}`,
-          project.objectives?.length &&
-            `Objectives: ${project.objectives.join("; ")}`,
           project.liveUrl && `Live: ${project.liveUrl}`,
           project.githubUrl && `Source: ${project.githubUrl}`,
           project.description && `\n${project.description}`,

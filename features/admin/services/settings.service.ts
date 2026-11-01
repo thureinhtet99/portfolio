@@ -2,6 +2,7 @@ import { db } from "@/db/client";
 import { setting } from "@/db/schema";
 import { SETTINGS_KEYS } from "@/features/admin/constants";
 import { eq } from "drizzle-orm";
+import { CACHE_TAGS, CONTENT_REVALIDATE_SECONDS } from "@/lib/cache-tags";
 import { unstable_cache } from "next/cache";
 
 export const getSettings = unstable_cache(
@@ -17,7 +18,7 @@ export const getSettings = unstable_cache(
     );
   },
   ["settings"],
-  { revalidate: 3600 },
+  { revalidate: CONTENT_REVALIDATE_SECONDS, tags: [CACHE_TAGS.settings] },
 );
 
 /**

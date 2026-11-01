@@ -1,6 +1,7 @@
 import { db } from "@/db/client";
 import { project } from "@/db/schema";
 import { asc } from "drizzle-orm";
+import { CACHE_TAGS, CONTENT_REVALIDATE_SECONDS } from "@/lib/cache-tags";
 import { unstable_cache } from "next/cache";
 
 function safeParseJson(value: string | null): unknown[] | undefined {
@@ -24,7 +25,6 @@ function formatProject(p: (typeof project.$inferSelect)[]) {
     technologies: safeParseJson(proj.technologies) as string[] | undefined,
     githubUrl: proj.githubUrl ?? undefined,
     liveUrl: proj.liveUrl ?? undefined,
-    objectives: safeParseJson(proj.objectives) as string[] | undefined,
     collaborators: safeParseJson(proj.collaborators) as string[] | undefined,
     demoCredentials: safeParseJson(proj.demoCredentials) as
       { role: string; email: string; password: string }[] | undefined,
@@ -50,5 +50,5 @@ export const getProjects = unstable_cache(
     return formatProject(filtered);
   },
   ["projects"],
-  { revalidate: 600 },
+  { revalidate: CONTENT_REVALIDATE_SECONDS, tags: [CACHE_TAGS.projects] },
 );

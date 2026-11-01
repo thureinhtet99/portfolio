@@ -72,11 +72,6 @@ const projects = [
       "Tailwind CSS",
       "Recharts",
     ],
-    objectives: [
-      "Make budgeting feel as quick as sending a text message",
-      "Keep all financial data on the user's own device or database",
-      "Reach a Lighthouse performance score of 95+ on mobile",
-    ],
     demoCredentials: [
       {
         role: "user",
@@ -113,11 +108,6 @@ const projects = [
     liveUrl: "https://trailnote.example.com",
     featured: true,
     technologies: ["React Native", "Expo", "SQLite", "TypeScript", "Zustand"],
-    objectives: [
-      "Work fully offline for multi-day trips",
-      "Sync conflicts resolved without ever losing a note",
-      "Keep battery drain under 5% per hour with tracking on",
-    ],
     description: lines(
       "Trailnote records your route, lets you attach photos and short notes to waypoints, and keeps everything on the phone until you are back online.",
       "",
@@ -137,10 +127,6 @@ const projects = [
     startDate: "2023-11-10",
     featured: true,
     technologies: ["Node.js", "Express", "Redis", "React", "Vite"],
-    objectives: [
-      "Give small teams visibility into failing jobs without a heavy platform",
-      "Ship as a single package with zero configuration",
-    ],
     description: lines(
       "QueueKit sits next to an existing BullMQ setup and gives you a searchable view of queues, failed jobs and their stack traces, with one-click retries.",
       "",
@@ -159,10 +145,6 @@ const projects = [
     startDate: "2022-09-05",
     featured: false,
     technologies: ["Node.js", "TypeScript", "sharp"],
-    objectives: [
-      "Cut image weight by half on a typical marketing site",
-      "Be fast enough to run in a pre-commit hook",
-    ],
     description: lines(
       "Pixelpress walks a directory, converts images to AVIF and WebP, generates responsive sizes, and writes a manifest your build can consume.",
       "",
@@ -442,7 +424,6 @@ function seed() {
           startDate: p.startDate,
           description: p.description,
           technologies: JSON.stringify(p.technologies),
-          objectives: JSON.stringify(p.objectives),
           liveUrl: p.liveUrl ?? null,
           demoCredentials: p.demoCredentials
             ? JSON.stringify(p.demoCredentials)

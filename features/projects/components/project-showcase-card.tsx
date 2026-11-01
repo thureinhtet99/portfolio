@@ -1,5 +1,3 @@
-// "use client";
-
 import { Badge } from "@/components/ui/badge";
 import { GitHubStars } from "@/components/ui/github-stars";
 import { TerminalDots } from "@/components/ui/terminal-dots";
@@ -44,41 +42,41 @@ export function ProjectShowcaseCard({
         )}
       >
         <ViewTransition name={`project-image-${project.slug}`}>
-          <div className="bg-muted-foreground p-4 sm:p-6">
-            {/* Terminal preview area */}
-            <div className="relative rounded-lg overflow-hidden bg-background">
-              {/* Terminal header */}
-              <div className="flex items-center justify-between px-3">
-                <TerminalDots />
-                <GitHubStars stargazersCount={stargazersCount} />
-              </div>
+          {/* <div className="bg-muted-foreground p-4 sm:p-6"> */}
+          {/* Terminal preview area */}
+          <div className="relative overflow-hidden bg-background">
+            {/* Terminal header */}
+            <div className="flex items-center justify-between px-3">
+              <TerminalDots />
+              <GitHubStars stargazersCount={stargazersCount} />
+            </div>
 
-              {/* Terminal content */}
-              <p className="text-sm text-muted-foreground line-clamp-1 px-3">
-                {org} / {repo}
-              </p>
+            {/* Terminal content */}
+            <p className="text-sm text-muted-foreground line-clamp-1 px-3">
+              {org} / {repo}
+            </p>
 
-              {/* Image or summary */}
-              <div className="pt-4">
-                {project.image ? (
-                  <div className="relative w-full aspect-video overflow-hidden">
-                    <Image
-                      src={project.image}
-                      alt={project.title}
-                      fill
-                      priority
-                      className="object-cover"
-                      sizes="(max-width: 768px) 100vw, 50vw"
-                    />
-                  </div>
-                ) : (
-                  <div className="w-full aspect-video flex items-center justify-center px-3">
-                    {project.summary}
-                  </div>
-                )}
-              </div>
+            {/* Image or summary */}
+            <div className="pt-4">
+              {project.image ? (
+                <div className="relative w-full aspect-video overflow-hidden">
+                  <Image
+                    src={project.image}
+                    alt={project.title}
+                    fill
+                    priority
+                    className="object-cover"
+                    sizes="(max-width: 768px) 100vw, 50vw"
+                  />
+                </div>
+              ) : (
+                <div className="w-full aspect-video flex items-center justify-center px-3">
+                  {project.summary}
+                </div>
+              )}
             </div>
           </div>
+          {/* </div> */}
         </ViewTransition>
 
         {/* Card body */}

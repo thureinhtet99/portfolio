@@ -35,7 +35,6 @@ const getProject = cache(async (slug: string) => {
       githubUrl: p.githubUrl ?? undefined,
       liveUrl: p.liveUrl ?? undefined,
       technologies: safeParseJson(p.technologies) as string[] | undefined,
-      objectives: safeParseJson(p.objectives) as string[] | undefined,
       collaborators: safeParseJson(p.collaborators) as string[] | undefined,
       demoCredentials: safeParseJson(p.demoCredentials) as
         { role: string; email: string; password: string }[] | undefined,

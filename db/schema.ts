@@ -68,7 +68,6 @@ export const project = sqliteTable("project", {
   technologies: text("technologies"), // JSON string
   githubUrl: text("github_url"),
   liveUrl: text("live_url"),
-  objectives: text("objectives"), // JSON array
   collaborators: text("collaborators"), // JSON array
   demoCredentials: text("demo_credentials"), // JSON array
   featured: integer("featured", { mode: "boolean" }).notNull().default(false),
