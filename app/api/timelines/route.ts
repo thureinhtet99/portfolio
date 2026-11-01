@@ -1,202 +1,67 @@
 import { db } from "@/db/client";
 import { timeline } from "@/db/schema";
 import { getTimelines } from "@/features/timeline/services/timeline.service";
+import { deleteById, reorderRows, updateById } from "@/lib/api/crud";
+import { adminRoute, publicRoute } from "@/lib/api/handler";
+import { parseBody, reorderSchema, requireId } from "@/lib/api/parse";
+import { ok } from "@/lib/api/response";
 import { CACHE_TAGS, expireCache } from "@/lib/cache-tags";
-import { UnauthorizedError, requireAdminSession } from "@/lib/require-admin";
-import { eq } from "drizzle-orm";
-import { NextRequest, NextResponse } from "next/server";
+import { newId } from "@/lib/ids";
+import {
+  timelineInputSchema,
+  timelineUpdateSchema,
+} from "@/lib/schemas/timeline";
 
-// GET - Fetch all timelines
-// Note: the timeline table has no `type` column; work/education filtering
-// is handled by the separate /api/work-experiences endpoint.
-export async function GET() {
-  try {
-    const timelines = await getTimelines();
+export const GET = publicRoute("Failed to fetch timelines", async () =>
+  ok(await getTimelines()),
+);
 
-    return NextResponse.json({
-      success: true,
-      data: timelines,
-    });
-  } catch (error) {
-    console.error("Failed to fetch timelines:", error);
-    return NextResponse.json(
-      { success: false, error: "Failed to fetch timelines" },
-      { status: 500 },
-    );
-  }
-}
+export const POST = adminRoute("Failed to create timeline", async (req) => {
+  const { description, ...input } = await parseBody(req, timelineInputSchema);
+  const now = new Date();
 
-// POST - Create new timeline
-export async function POST(req: NextRequest) {
-  try {
-    await requireAdminSession(req);
-    const body = await req.json();
-    const { title, year, description } = body;
-
-    if (!title || !year) {
-      return NextResponse.json(
-        { success: false, error: "Title and year are required" },
-        { status: 400 },
-      );
-    }
-
-    const id = `timeline_${Date.now()}`;
-    const now = new Date();
-
-    await db.insert(timeline).values({
-      id,
-      title,
-      year,
+  const [row] = await db
+    .insert(timeline)
+    .values({
+      id: newId("timeline"),
+      ...input,
       description: description || null,
       order: 0,
       createdAt: now,
       updatedAt: now,
-    });
-    expireCache(CACHE_TAGS.timelines);
+    })
+    .returning();
+  expireCache(CACHE_TAGS.timelines);
 
-    return NextResponse.json({
-      success: true,
-      data: { id, title, year, description },
-    });
-  } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return NextResponse.json(
-        { success: false, error: "Unauthorized" },
-        { status: 401 },
-      );
-    }
-    console.error("Failed to create timeline:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error:
-          error instanceof Error ? error.message : "Failed to create timeline",
-      },
-      { status: 500 },
-    );
-  }
-}
+  return ok(row, 201);
+});
 
-// PUT - Update timeline
-export async function PUT(req: NextRequest) {
-  try {
-    await requireAdminSession(req);
-    const body = await req.json();
-    const { id, title, year, description } = body;
-    console.log(id, description);
+export const PUT = adminRoute("Failed to update timeline", async (req) => {
+  const { id, description, ...input } = await parseBody(
+    req,
+    timelineUpdateSchema,
+  );
 
-    if (!id || !title || !year) {
-      return NextResponse.json(
-        { success: false, error: "ID, title, and year are required" },
-        { status: 400 },
-      );
-    }
+  return ok(
+    await updateById(timeline, CACHE_TAGS.timelines, id, {
+      ...input,
+      description: description || null,
+    }),
+  );
+});
 
-    await db
-      .update(timeline)
-      .set({
-        title,
-        year,
-        description: description || null,
-        updatedAt: new Date(),
-      })
-      .where(eq(timeline.id, id));
-    expireCache(CACHE_TAGS.timelines);
+export const PATCH = adminRoute(
+  "Failed to update timeline order",
+  async (req) => {
+    const { items } = await parseBody(req, reorderSchema);
+    await reorderRows(timeline, CACHE_TAGS.timelines, items);
 
-    return NextResponse.json({
-      success: true,
-      data: { id, title, year, description },
-    });
-  } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return NextResponse.json(
-        { success: false, error: "Unauthorized" },
-        { status: 401 },
-      );
-    }
-    console.error("Failed to update timeline:", error);
-    return NextResponse.json(
-      { success: false, error: "Failed to update timeline" },
-      { status: 500 },
-    );
-  }
-}
+    return ok();
+  },
+);
 
-// PATCH - Update timeline order
-export async function PATCH(req: NextRequest) {
-  try {
-    await requireAdminSession(req);
-    const body = await req.json();
-    const { timelines: updatedTimelines } = body;
+export const DELETE = adminRoute("Failed to delete timeline", async (req) => {
+  await deleteById(timeline, CACHE_TAGS.timelines, requireId(req));
 
-    if (!updatedTimelines || !Array.isArray(updatedTimelines)) {
-      return NextResponse.json(
-        { success: false, error: "Invalid timelines data" },
-        { status: 400 },
-      );
-    }
-
-    await Promise.all(
-      updatedTimelines.map((m: { id: string; order: number }) =>
-        db
-          .update(timeline)
-          .set({ order: m.order, updatedAt: new Date() })
-          .where(eq(timeline.id, m.id)),
-      ),
-    );
-    expireCache(CACHE_TAGS.timelines);
-
-    return NextResponse.json({
-      success: true,
-      message: "timeline order updated successfully",
-    });
-  } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return NextResponse.json(
-        { success: false, error: "Unauthorized" },
-        { status: 401 },
-      );
-    }
-    console.error("Failed to update timeline order:", error);
-    return NextResponse.json(
-      { success: false, error: "Failed to update timeline order" },
-      { status: 500 },
-    );
-  }
-}
-
-// DELETE - Delete timeline
-export async function DELETE(req: NextRequest) {
-  try {
-    await requireAdminSession(req);
-    const { searchParams } = new URL(req.url);
-    const id = searchParams.get("id");
-
-    if (!id) {
-      return NextResponse.json(
-        { success: false, error: "timeline ID is required" },
-        { status: 400 },
-      );
-    }
-
-    await db.delete(timeline).where(eq(timeline.id, id));
-    expireCache(CACHE_TAGS.timelines);
-
-    return NextResponse.json({
-      success: true,
-      message: "timeline deleted successfully",
-    });
-  } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return NextResponse.json(
-        { success: false, error: "Unauthorized" },
-        { status: 401 },
-      );
-    }
-    console.error("Failed to delete timeline:", error);
-    return NextResponse.json(
-      { success: false, error: "Failed to delete timeline" },
-      { status: 500 },
-    );
-  }
-}
+  return ok();
+});

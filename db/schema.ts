@@ -1,4 +1,6 @@
+import type { DemoCredentialType, WorkPositionType } from "@/types/index.type";
 import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { jsonText, splitCommas } from "./json-text";
 
 // Better Auth Tables
 export const user = sqliteTable("user", {
@@ -65,11 +67,11 @@ export const project = sqliteTable("project", {
   startDate: text("start_date"),
   description: text("description"),
   image: text("image"),
-  technologies: text("technologies"), // JSON string
+  technologies: jsonText<string[]>("technologies", splitCommas),
   githubUrl: text("github_url"),
   liveUrl: text("live_url"),
-  collaborators: text("collaborators"), // JSON array
-  demoCredentials: text("demo_credentials"), // JSON array
+  collaborators: jsonText<string[]>("collaborators", splitCommas),
+  demoCredentials: jsonText<DemoCredentialType[]>("demo_credentials", () => []),
   featured: integer("featured", { mode: "boolean" }).notNull().default(false),
   order: integer("order").notNull().default(0),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
@@ -81,7 +83,7 @@ export const workExperience = sqliteTable("work_experience", {
   companyName: text("company_name").notNull(),
   companyLogo: text("company_logo"),
   companyWebsite: text("company_website"),
-  positions: text("positions").notNull(), // JSON array of positions
+  positions: jsonText<WorkPositionType[]>("positions", () => []).notNull(),
   order: integer("order").notNull().default(0),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
@@ -100,7 +102,7 @@ export const post = sqliteTable("post", {
   title: text("title").notNull(),
   excerpt: text("excerpt"),
   body: text("body").notNull(),
-  tags: text("tags"), // JSON array
+  tags: jsonText<string[]>("tags", splitCommas),
   published: integer("published", { mode: "boolean" }).notNull().default(false),
   order: integer("order").notNull().default(0),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),

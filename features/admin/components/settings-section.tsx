@@ -1,574 +1,427 @@
+"use client";
+
+import { CustomLoading } from "@/components/shared/custom-loading";
+import { EmptyState } from "@/components/shared/empty-state";
+import { FileDropzone } from "@/components/shared/file-dropzone";
+import { TextField } from "@/components/shared/form-field";
+import { SettingsCard } from "@/components/shared/settings-card";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
-import { APP_CONFIG } from "@/config/app-config";
 import countries from "@/data/countries.json";
 import { useImageUpload } from "@/hooks/use-image-upload";
+import { useSaveSettings, useSettings } from "@/hooks/use-settings";
+import { apiRequest } from "@/lib/api-client";
 import { parseCoordinates } from "@/lib/coordinates";
-import { FileText, Save, Upload } from "lucide-react";
+import { SETTINGS_KEYS } from "@/lib/settings-keys";
+import { FileText } from "lucide-react";
 import Image from "next/image";
-import NextLink from "next/link";
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useState } from "react";
 import { FaGithub, FaLinkedin } from "react-icons/fa";
 import { toast } from "sonner";
-import { SETTINGS_KEYS } from "../constants";
+
+type Settings = Record<string, string>;
 
 /** Maximum resume upload size in bytes (5MB). */
 const MAX_RESUME_SIZE_BYTES = 5 * 1024 * 1024;
 
 export default function SettingsSection() {
-  const profileImageUpload = useImageUpload();
-  const [residence, setResidence] = useState("Myanmar");
-  const [residenceLat, setResidenceLat] = useState("");
-  const [residenceLng, setResidenceLng] = useState("");
-  const [available, setAvailable] = useState(true);
-  const [resumeFile, setResumeFile] = useState<File | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
-  const [resumeUrl, setResumeUrl] = useState<string | null>(null);
-  const [imageLoading, setImageLoading] = useState(true);
-  const [githubUrl, setGithubUrl] = useState("");
-  const [facebookUrl, setFacebookUrl] = useState("");
-  const [linkedinUrl, setLinkedinUrl] = useState("");
-  const [aboutMe, setAboutMe] = useState("");
-  const [intro, setIntro] = useState("");
-  const [roles, setRoles] = useState("");
+  const { data: settings, isLoading, isError } = useSettings();
 
-  const saveSetting = async (key: string, value: string) => {
-    const res = await fetch(`/api/${APP_CONFIG.ROUTE.SETTINGS}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key, value }),
-    });
-    return res.json();
-  };
+  if (isLoading) return <CustomLoading />;
+  if (isError || !settings) {
+    return <EmptyState message="Couldn't load settings." />;
+  }
 
-  // Load settings on mount
-  useEffect(() => {
-    const loadSettings = async () => {
-      try {
-        const response = await fetch(`/api/${APP_CONFIG.ROUTE.SETTINGS}`);
-        const data = await response.json();
+  // Each card keeps its own draft, seeded once from the saved values, so
+  // editing one never disturbs another and a refetch never overwrites typing.
+  return (
+    <div className="space-y-6">
+      <ProfilePictureCard savedUrl={settings[SETTINGS_KEYS.PROFILE_IMAGE]} />
+      <AvailabilityCard
+        initial={settings[SETTINGS_KEYS.AVAILABLE] === "true"}
+      />
+      <ResidenceCard settings={settings} />
+      <ResumeCard hasResume={Boolean(settings[SETTINGS_KEYS.RESUME])} />
+      <AboutCard settings={settings} />
+      <SocialLinksCard settings={settings} />
+    </div>
+  );
+}
 
-        if (data.success && data.data) {
-          profileImageUpload.onSelectFile(null);
-          if (data.data.profileImage) {
-            profileImageUpload.onSelectFile(null);
-          }
-          setResumeUrl(data.data.resume || null);
-          setResidence(data.data.residence || "Myanmar");
-          setResidenceLat(data.data.residenceLat || "");
-          setResidenceLng(data.data.residenceLng || "");
-          setAvailable(
-            data.data.available === "true" || data.data.available === true,
-          );
-          setGithubUrl(data.data.githubUrl || "");
-          setFacebookUrl(data.data.facebookUrl || "");
-          setLinkedinUrl(data.data.linkedinUrl || "");
-          setAboutMe(data.data.aboutMe || "");
-          setIntro(data.data.intro || "");
-          setRoles(data.data.roles || "");
-        }
-      } catch (error) {
-        console.error("Failed to load settings:", error);
-      } finally {
-        setImageLoading(false);
-      }
-    };
+function ProfilePictureCard({ savedUrl }: { savedUrl?: string }) {
+  const imageUpload = useImageUpload(savedUrl);
+  const save = useSaveSettings();
 
-    loadSettings();
-  }, []);
-
-  const handleSaveProfileImage = async () => {
-    const url = await profileImageUpload.upload();
-    if (!url) {
-      toast.error("Please select an image first");
-      return;
-    }
-
-    setIsUploading(true);
+  const handleSave = async () => {
     try {
-      const saveData = await saveSetting(SETTINGS_KEYS.PROFILE_IMAGE, url);
-      if (saveData.success) {
-        toast.success("Profile picture saved successfully!");
-      }
-    } catch (error) {
-      const errorMessage =
-        error instanceof Error
-          ? error.message
-          : "Failed to save profile picture";
-      toast.error(errorMessage);
-      console.error("Profile upload error:", error);
-    } finally {
-      setIsUploading(false);
+      const url = await imageUpload.upload();
+      if (!url) return;
+
+      await save.mutateAsync({ [SETTINGS_KEYS.PROFILE_IMAGE]: url });
+      imageUpload.reset(url);
+      toast.success("Profile picture saved successfully!");
+    } catch {
+      // The upload or the save already toasted the reason.
     }
   };
 
-  const handleResumeUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) {
-      return;
-    }
+  return (
+    <SettingsCard
+      title="Profile Picture"
+      saveLabel="Save Profile Picture"
+      savingLabel="Uploading..."
+      onSave={handleSave}
+      isSaving={imageUpload.isUploading || save.isPending}
+      saveDisabled={!imageUpload.file}
+    >
+      <div className="flex flex-col items-center gap-6">
+        {imageUpload.preview && (
+          <div className="w-48 h-48 rounded-full overflow-hidden border-4 border-primary/20 shadow-lg relative">
+            <Image
+              src={imageUpload.preview}
+              alt="Profile picture preview"
+              fill
+              sizes="192px"
+              className="object-cover"
+            />
+          </div>
+        )}
+        <div className="w-full max-w-md">
+          <FileDropzone
+            id="profile-image"
+            accept="image/*"
+            prompt="Click to upload or drag and drop"
+            hint="PNG, JPG up to 10MB"
+            onFile={imageUpload.onSelectFile}
+          />
+        </div>
+      </div>
+    </SettingsCard>
+  );
+}
 
-    if (file.type !== "application/pdf") {
-      toast.error("Please select a PDF file");
-      return;
-    }
+function AvailabilityCard({ initial }: { initial: boolean }) {
+  const [available, setAvailable] = useState(initial);
+  const save = useSaveSettings();
 
-    if (file.size > MAX_RESUME_SIZE_BYTES) {
-      toast.error("Resume must be smaller than 5MB");
-      return;
-    }
-
-    setResumeFile(file);
-    toast.success("Resume selected");
+  const handleToggle = (checked: boolean) => {
+    setAvailable(checked);
+    save.mutate(
+      { [SETTINGS_KEYS.AVAILABLE]: String(checked) },
+      {
+        onSuccess: () =>
+          toast.success(
+            `Availability status ${checked ? "enabled" : "disabled"}!`,
+          ),
+        onError: () => setAvailable(!checked),
+      },
+    );
   };
 
-  const handleSaveResume = async () => {
-    if (!resumeFile) {
-      toast.error("Please select a PDF file first");
-      return;
-    }
+  return (
+    <Card>
+      <CardContent>
+        <div className="flex items-center justify-between">
+          <div className="space-y-2">
+            <Label
+              htmlFor="available"
+              className="text-base font-medium cursor-pointer"
+            >
+              Available for Work
+            </Label>
+            <p className="text-sm text-muted-foreground">
+              Show availability status on your homepage
+            </p>
+          </div>
+          <Switch
+            id="available"
+            checked={available}
+            onCheckedChange={handleToggle}
+            disabled={save.isPending}
+          />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
-    setIsUploading(true);
-    try {
-      // Upload to Cloudinary
-      const formData = new FormData();
-      formData.append("file", resumeFile);
-      formData.append("type", "pdf");
+function ResidenceCard({ settings }: { settings: Settings }) {
+  const [residence, setResidence] = useState(
+    settings[SETTINGS_KEYS.RESIDENCE] || "Myanmar",
+  );
+  const [lat, setLat] = useState(settings[SETTINGS_KEYS.RESIDENCE_LAT] ?? "");
+  const [lng, setLng] = useState(settings[SETTINGS_KEYS.RESIDENCE_LNG] ?? "");
+  const save = useSaveSettings();
 
-      const uploadRes = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      const uploadData = await uploadRes.json();
-      if (!uploadData.success) {
-        throw new Error("Upload failed");
-      }
-
-      // Save URL to database
-      const saveData = await saveSetting(SETTINGS_KEYS.RESUME, uploadData.url);
-      if (saveData.success) {
-        setResumeUrl(uploadData.url);
-        setResumeFile(null);
-        toast.success("Resume uploaded successfully!");
-      }
-    } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Failed to upload resume";
-      toast.error(errorMessage);
-      console.error("Resume upload error:", error);
-    } finally {
-      setIsUploading(false);
-    }
-  };
-
-  const handleSaveResidence = async () => {
-    const lat = residenceLat.trim();
-    const lng = residenceLng.trim();
+  const handleSave = () => {
+    const latitude = lat.trim();
+    const longitude = lng.trim();
 
     // Both or neither: a lone value would be ignored by the homepage.
-    if (Boolean(lat) !== Boolean(lng)) {
+    if (Boolean(latitude) !== Boolean(longitude)) {
       toast.error("Enter both latitude and longitude, or leave both empty");
       return;
     }
-    if (lat && !parseCoordinates(lat, lng)) {
+    if (latitude && !parseCoordinates(latitude, longitude)) {
       toast.error(
         "Latitude must be between -90 and 90, longitude between -180 and 180",
       );
       return;
     }
 
-    setIsSaving(true);
-    try {
-      const results = await Promise.all([
-        saveSetting(SETTINGS_KEYS.RESIDENCE, residence),
-        saveSetting(SETTINGS_KEYS.RESIDENCE_LAT, lat),
-        saveSetting(SETTINGS_KEYS.RESIDENCE_LNG, lng),
-      ]);
-      if (results.every((result) => result.success)) {
-        toast.success("Residence updated successfully!");
-      } else {
-        throw new Error("Failed to save");
-      }
-    } catch {
-      toast.error("Failed to update residence");
-    } finally {
-      setIsSaving(false);
-    }
+    save.mutate(
+      {
+        [SETTINGS_KEYS.RESIDENCE]: residence,
+        [SETTINGS_KEYS.RESIDENCE_LAT]: latitude,
+        [SETTINGS_KEYS.RESIDENCE_LNG]: longitude,
+      },
+      { onSuccess: () => toast.success("Residence updated successfully!") },
+    );
   };
 
-  const handleAvailableToggle = async (checked: boolean) => {
-    setAvailable(checked);
+  return (
+    <SettingsCard
+      title="Residence"
+      saveLabel="Update Residence"
+      onSave={handleSave}
+      isSaving={save.isPending}
+    >
+      <TextField
+        label="Country"
+        list="countries-list"
+        value={residence}
+        onChange={setResidence}
+        placeholder="Select or type your country..."
+        controlClassName="h-11 capitalize"
+      />
+      <datalist id="countries-list">
+        {countries.map((country) => (
+          <option key={country.code} value={country.name} />
+        ))}
+      </datalist>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField
+          label="Latitude (optional)"
+          inputMode="decimal"
+          value={lat}
+          onChange={setLat}
+          placeholder="15.87"
+        />
+        <TextField
+          label="Longitude (optional)"
+          inputMode="decimal"
+          value={lng}
+          onChange={setLng}
+          placeholder="100.99"
+        />
+      </div>
+      <p className="text-sm text-muted-foreground">
+        Pins the homepage map at these coordinates. Leave both empty to look the
+        residence up automatically.
+      </p>
+    </SettingsCard>
+  );
+}
+
+function ResumeCard({ hasResume }: { hasResume: boolean }) {
+  const [file, setFile] = useState<File | null>(null);
+  const [uploaded, setUploaded] = useState(hasResume);
+  const [isUploading, setIsUploading] = useState(false);
+  const save = useSaveSettings();
+
+  const pickFile = (picked: File) => {
+    if (picked.type !== "application/pdf") {
+      toast.error("Please select a PDF file");
+      return;
+    }
+    if (picked.size > MAX_RESUME_SIZE_BYTES) {
+      toast.error("Resume must be smaller than 5MB");
+      return;
+    }
+    setFile(picked);
+  };
+
+  const handleUpload = async () => {
+    if (!file) return;
+
+    setIsUploading(true);
     try {
-      const data = await saveSetting(SETTINGS_KEYS.AVAILABLE, String(checked));
-      if (data.success) {
-        toast.success(
-          `Availability status ${checked ? "enabled" : "disabled"}!`,
+      const body = new FormData();
+      body.append("file", file);
+      body.append("type", "pdf");
+
+      let url: string;
+      try {
+        ({ url } = await apiRequest<{ url: string }>(
+          "/api/upload",
+          { method: "POST", body },
+          "Failed to upload resume",
+        ));
+      } catch (error) {
+        toast.error(
+          error instanceof Error ? error.message : "Failed to upload resume",
         );
-      } else {
-        throw new Error("Failed to save");
+        return;
       }
-    } catch {
-      toast.error("Failed to update availability");
-      setAvailable(!checked); // Revert on error
-    }
-  };
 
-  const handleSaveSocialLinks = async () => {
-    setIsSaving(true);
-    try {
-      const results = await Promise.all([
-        saveSetting(SETTINGS_KEYS.GITHUB_URL, githubUrl),
-        saveSetting(SETTINGS_KEYS.FACEBOOK_URL, facebookUrl),
-        saveSetting(SETTINGS_KEYS.LINKEDIN_URL, linkedinUrl),
-      ]);
-      const allSuccess = results.every((data) => data.success);
-
-      if (allSuccess) {
-        toast.success("Social links updated successfully!");
-      } else {
-        throw new Error("Failed to save");
-      }
+      // A failed save is toasted by the mutation.
+      await save.mutateAsync({ [SETTINGS_KEYS.RESUME]: url });
+      setUploaded(true);
+      setFile(null);
+      toast.success("Resume uploaded successfully!");
     } catch {
-      toast.error("Failed to update social links");
+      // Already toasted.
     } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleSaveAboutIntro = async () => {
-    setIsSaving(true);
-    try {
-      const results = await Promise.all([
-        saveSetting(SETTINGS_KEYS.ABOUT_ME, aboutMe),
-        saveSetting(SETTINGS_KEYS.INTRO, intro),
-      ]);
-      const allSuccess = results.every((data) => data.success);
-
-      if (allSuccess) {
-        toast.success("About & Intro updated successfully!");
-      } else {
-        throw new Error("Failed to save");
-      }
-    } catch {
-      toast.error("Failed to update About & Intro");
-    } finally {
-      setIsSaving(false);
+      setIsUploading(false);
     }
   };
 
   return (
-    <div className="space-y-6">
-      {/* Profile Picture */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            Profile Picture
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="flex flex-col items-center gap-6">
-            {imageLoading ? (
-              <div className="w-48 h-48 rounded-full border-4 border-primary/20 shadow-lg bg-muted animate-pulse" />
-            ) : (
-              profileImageUpload.preview && (
-                <div className="w-48 h-48 rounded-full overflow-hidden border-4 border-primary/20 shadow-lg relative">
-                  <Image
-                    src={profileImageUpload.preview}
-                    alt="Preview"
-                    fill
-                    className="object-cover"
-                  />
-                </div>
-              )
-            )}
-
-            <div className="w-full max-w-md flex justify-center items-center">
-              <Label htmlFor="profile-image" className="cursor-pointer">
-                <div className="border-2 border-dashed rounded-lg p-8 text-center hover:bg-muted/50 hover:border-primary/50 transition-all">
-                  <Upload className="h-10 w-10 mx-auto mb-3 text-muted-foreground" />
-                  <p className="text-sm font-medium">
-                    Click to upload or drag and drop
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    PNG, JPG up to 10MB
-                  </p>
-                </div>
-                <Input
-                  id="profile-image"
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) =>
-                    profileImageUpload.onSelectFile(e.target.files?.[0] ?? null)
-                  }
-                />
-              </Label>
-            </div>
-
-            <Button
-              className="w-full max-w-md"
-              size="lg"
-              disabled={
-                !profileImageUpload.preview || profileImageUpload.isUploading
-              }
-              onClick={handleSaveProfileImage}
+    <SettingsCard
+      title="Resume / CV"
+      saveLabel="Upload Resume"
+      savingLabel="Uploading..."
+      onSave={handleUpload}
+      isSaving={isUploading}
+      saveDisabled={!file}
+    >
+      {uploaded && (
+        <div className="flex items-center py-4">
+          <Button
+            asChild
+            variant="outline"
+            size="lg"
+            className="border hover:border-primary"
+          >
+            <Link
+              href="/api/resume"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2"
             >
-              <Save className="h-4 w-4" />
-              {profileImageUpload.isUploading ? (
-                <>Uploading...</>
-              ) : (
-                "Save Profile Picture"
-              )}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Available for Work */}
-      <Card>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="space-y-2">
-              <Label
-                htmlFor="available"
-                className="text-base font-medium cursor-pointer"
-              >
-                Available for Work
-              </Label>
-              <p className="text-sm text-muted-foreground">
-                Show availability status on your homepage
-              </p>
-            </div>
-            <Switch
-              id="available"
-              checked={available}
-              onCheckedChange={handleAvailableToggle}
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Residence */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">Residence</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Input
-              list="countries-list"
-              value={residence}
-              onChange={(e) => setResidence(e.target.value)}
-              placeholder="Select or type your country..."
-              className="h-11 capitalize"
-            />
-            <datalist id="countries-list">
-              {countries.map((country) => (
-                <option key={country.code} value={country.name} />
-              ))}
-            </datalist>
-          </div>
-          <div className="space-y-2">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="residence-lat">Latitude (optional)</Label>
-                <Input
-                  id="residence-lat"
-                  inputMode="decimal"
-                  value={residenceLat}
-                  onChange={(e) => setResidenceLat(e.target.value)}
-                  placeholder="15.87"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="residence-lng">Longitude (optional)</Label>
-                <Input
-                  id="residence-lng"
-                  inputMode="decimal"
-                  value={residenceLng}
-                  onChange={(e) => setResidenceLng(e.target.value)}
-                  placeholder="100.99"
-                />
-              </div>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              Pins the homepage map at these coordinates. Leave both empty to
-              look the residence up automatically.
-            </p>
-          </div>
-          <Button
-            className="w-full"
-            size="lg"
-            onClick={handleSaveResidence}
-            disabled={isSaving}
-          >
-            <Save className="h-4 w-4" />
-            {isSaving ? "Updating..." : "Update Residence"}
+              <FileText className="h-4 w-4" />
+              View Resume
+            </Link>
           </Button>
-        </CardContent>
-      </Card>
+        </div>
+      )}
+      <div className="flex items-center justify-center">
+        <FileDropzone
+          id="resume-upload"
+          accept=".pdf"
+          prompt={file ? file.name : "Click to upload resume"}
+          hint="PDF up to 5MB"
+          onFile={pickFile}
+        />
+      </div>
+    </SettingsCard>
+  );
+}
 
-      {/* Resume Upload */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">Resume / CV</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {resumeUrl && (
-            <div className="flex items-center py-4">
-              {/* <p className="text-sm text-muted-foreground">Current Resume:</p> */}
-              <Button
-                asChild
-                variant="outline"
-                size="lg"
-                className="border hover:border-primary"
-              >
-                <NextLink
-                  href="/api/resume"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2"
-                >
-                  <FileText className="h-4 w-4" />
-                  View Resume
-                </NextLink>
-              </Button>
-            </div>
-          )}
-          <div className="space-y-2 flex items-center justify-center">
-            <Label htmlFor="resume-upload" className="cursor-pointer">
-              <div className="border-2 border-dashed rounded-lg p-8 text-center hover:bg-muted/50 hover:border-primary/50 transition-all">
-                <Upload className="h-10 w-10 mx-auto mb-3 text-muted-foreground" />
-                <p className="text-sm font-medium">
-                  {resumeFile ? resumeFile.name : "Click to upload resume"}
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  PDF up to 5MB
-                </p>
-              </div>
-              <Input
-                id="resume-upload"
-                type="file"
-                accept=".pdf"
-                className="hidden"
-                onChange={handleResumeUpload}
-              />
-            </Label>
-          </div>
-          <Button
-            className="w-full"
-            size="lg"
-            disabled={!resumeFile || isUploading}
-            onClick={handleSaveResume}
-          >
-            <Save className="h-4 w-4" />
-            {isUploading ? "Uploading..." : "Upload Resume"}
-          </Button>
-        </CardContent>
-      </Card>
+function AboutCard({ settings }: { settings: Settings }) {
+  const [intro, setIntro] = useState(settings[SETTINGS_KEYS.INTRO] ?? "");
+  const [aboutMe, setAboutMe] = useState(
+    settings[SETTINGS_KEYS.ABOUT_ME] ?? "",
+  );
+  const save = useSaveSettings();
 
-      {/* About Me & Intro */}
-      <Card>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="intro" className="text-lg">
-              Introduction
-            </Label>
-            <p className="text-xs text-muted-foreground">
-              Supports Markdown formatting (e.g., **bold**, *italic*, [links](),
-              lists)
-            </p>
-            <Textarea
-              id="intro"
-              value={intro}
-              onChange={(e) => setIntro(e.target.value)}
-              placeholder="Write a brief introduction about yourself...&#10;&#10;Example:&#10;Hi! I'm a **Full Stack Developer** with expertise in *React* and *Node.js*."
-              rows={6}
-              className="resize-y text-sm"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="aboutMe" className="text-lg">
-              About Me
-            </Label>
-            <p className="text-xs text-muted-foreground">
-              Supports Markdown formatting (e.g., **bold**, *italic*, [links](),
-              lists)
-            </p>
-            <Textarea
-              id="aboutMe"
-              value={aboutMe}
-              onChange={(e) => setAboutMe(e.target.value)}
-              placeholder="Write detailed information about yourself...&#10;&#10;Example:&#10;## Background&#10;I have **5 years** of experience in web development.&#10;&#10;## Skills&#10;- React & Next.js&#10;- Node.js & Express&#10;- Database Design"
-              rows={12}
-              className="resize-y  text-sm"
-            />
-          </div>
-          <Button
-            className="w-full"
-            size="lg"
-            onClick={handleSaveAboutIntro}
-            disabled={isSaving}
-          >
-            <Save className="h-4 w-4" />
-            {isSaving ? "Updating..." : "Update About & Intro"}
-          </Button>
-        </CardContent>
-      </Card>
+  const handleSave = () =>
+    save.mutate(
+      {
+        [SETTINGS_KEYS.INTRO]: intro,
+        [SETTINGS_KEYS.ABOUT_ME]: aboutMe,
+      },
+      {
+        onSuccess: () => toast.success("About & Intro updated successfully!"),
+      },
+    );
 
-      {/* Social Links */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            Social Links
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="github" className="flex items-center gap-2">
-              <FaGithub className="h-4 w-4" />
-              GitHub URL
-            </Label>
-            <Input
-              id="github"
-              type="url"
-              value={githubUrl}
-              onChange={(e) => setGithubUrl(e.target.value)}
-              placeholder="https://github.com/username"
-              className="h-11"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="linkedin" className="flex items-center gap-2">
-              <FaLinkedin className="h-4 w-4" />
-              LinkedIn URL
-            </Label>
-            <Input
-              id="linkedin"
-              type="url"
-              value={linkedinUrl}
-              onChange={(e) => setLinkedinUrl(e.target.value)}
-              placeholder="https://linkedin.com/in/username"
-              className="h-11"
-            />
-          </div>
-          <Button
-            className="w-full"
-            size="lg"
-            onClick={handleSaveSocialLinks}
-            disabled={isSaving}
-          >
-            <Save className="h-4 w-4" />
-            {isSaving ? "Updating..." : "Update Social Links"}
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
+  return (
+    <SettingsCard
+      saveLabel="Update About & Intro"
+      onSave={handleSave}
+      isSaving={save.isPending}
+    >
+      <TextField
+        label="Introduction"
+        hint="markdown"
+        rows={6}
+        value={intro}
+        onChange={setIntro}
+        placeholder={
+          "Write a brief introduction about yourself...\n\nExample:\nHi! I'm a **Full Stack Developer** with expertise in *React* and *Node.js*."
+        }
+        controlClassName="resize-y text-sm"
+      />
+      <TextField
+        label="About Me"
+        hint="markdown"
+        rows={12}
+        value={aboutMe}
+        onChange={setAboutMe}
+        placeholder={
+          "Write detailed information about yourself...\n\nExample:\n## Background\nI have **5 years** of experience in web development.\n\n## Skills\n- React & Next.js\n- Node.js & Express\n- Database Design"
+        }
+        controlClassName="resize-y text-sm"
+      />
+    </SettingsCard>
+  );
+}
+
+function SocialLinksCard({ settings }: { settings: Settings }) {
+  const [githubUrl, setGithubUrl] = useState(
+    settings[SETTINGS_KEYS.GITHUB_URL] ?? "",
+  );
+  const [linkedinUrl, setLinkedinUrl] = useState(
+    settings[SETTINGS_KEYS.LINKEDIN_URL] ?? "",
+  );
+  const save = useSaveSettings();
+
+  const handleSave = () =>
+    save.mutate(
+      {
+        [SETTINGS_KEYS.GITHUB_URL]: githubUrl,
+        [SETTINGS_KEYS.LINKEDIN_URL]: linkedinUrl,
+      },
+      {
+        onSuccess: () => toast.success("Social links updated successfully!"),
+      },
+    );
+
+  return (
+    <SettingsCard
+      title="Social Links"
+      saveLabel="Update Social Links"
+      onSave={handleSave}
+      isSaving={save.isPending}
+    >
+      <TextField
+        label={
+          <>
+            <FaGithub className="h-4 w-4" />
+            GitHub URL
+          </>
+        }
+        type="url"
+        value={githubUrl}
+        onChange={setGithubUrl}
+        placeholder="https://github.com/username"
+      />
+      <TextField
+        label={
+          <>
+            <FaLinkedin className="h-4 w-4" />
+            LinkedIn URL
+          </>
+        }
+        type="url"
+        value={linkedinUrl}
+        onChange={setLinkedinUrl}
+        placeholder="https://linkedin.com/in/username"
+      />
+    </SettingsCard>
   );
 }

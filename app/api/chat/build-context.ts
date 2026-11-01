@@ -1,9 +1,8 @@
-import { getSettings } from "@/features/admin/services/settings.service";
+import { getSettings } from "@/lib/settings";
 import { getPublishedPosts } from "@/features/posts/services/post.service";
 import { getProjects } from "@/features/projects/services/project.service";
 import { getTimelines } from "@/features/timeline/services/timeline.service";
 import { getWorkExperiences } from "@/features/timeline/services/work-experience.service";
-import type { WorkType } from "@/types/index.type";
 
 /**
  * The assistant only ever sees what is built here. Every field is allow-listed
@@ -15,19 +14,6 @@ export type ContextDoc = {
   title: string;
   url: string;
   text: string;
-};
-
-const parseList = (value: string | null | undefined): string[] => {
-  if (!value) return [];
-  try {
-    const parsed: unknown = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed.map(String) : [];
-  } catch {
-    return value
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean);
-  }
 };
 
 const lines = (parts: (string | number | null | undefined | false)[]) =>
@@ -71,12 +57,11 @@ export async function buildContextDocs(): Promise<ContextDoc[]> {
     text:
       experiences
         .map((experience) => {
-          const positions = experience.positions as WorkType["positions"];
           return lines([
             `Company: ${experience.companyName}`,
             experience.companyWebsite &&
               `Website: ${experience.companyWebsite}`,
-            ...positions.map((position) =>
+            ...experience.positions.map((position) =>
               lines([
                 `- ${position.title}${position.employmentType ? ` (${position.employmentType})` : ""}, ${position.employmentPeriod.start} to ${position.employmentPeriod.end ?? "present"}`,
                 position.skills?.length &&
@@ -134,8 +119,7 @@ export async function buildContextDocs(): Promise<ContextDoc[]> {
         text: lines([
           `Title: ${post.title}`,
           post.excerpt && `Excerpt: ${post.excerpt}`,
-          parseList(post.tags).length > 0 &&
-            `Tags: ${parseList(post.tags).join(", ")}`,
+          post.tags?.length && `Tags: ${post.tags.join(", ")}`,
           `\n${post.body}`,
         ]),
       });

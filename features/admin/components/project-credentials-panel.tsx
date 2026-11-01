@@ -105,7 +105,7 @@ export function ProjectCredentialsPanel({
           >
             <ChevronDown
               className={cn(
-                "h-4 w--4transition-transform",
+                "h-4 w-4 transition-transform",
                 isOpen && "rotate-180",
               )}
             />

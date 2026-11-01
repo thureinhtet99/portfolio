@@ -26,7 +26,6 @@ function buildTimescaleEntries(
   timelines: TimelineType[],
   currentYear: number,
 ): TimescaleEntry[] {
-  // Parse real year strings; drop anything that isn't a 4-digit-ish number.
   const validYears: number[] = [];
   for (const t of timelines) {
     const n = Number(t.year);

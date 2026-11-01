@@ -1,8 +1,8 @@
 import { db } from "@/db/client";
 import { setting } from "@/db/schema";
-import { SETTINGS_KEYS } from "@/features/admin/constants";
-import { eq } from "drizzle-orm";
 import { CACHE_TAGS, CONTENT_REVALIDATE_SECONDS } from "@/lib/cache-tags";
+import { SETTINGS_KEYS } from "@/lib/settings-keys";
+import { eq } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 
 export const getSettings = unstable_cache(

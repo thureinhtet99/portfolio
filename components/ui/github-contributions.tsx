@@ -17,7 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { use } from "react";
-import CustomLoading from "../shared/custom-loading";
+import { CustomLoading } from "@/components/shared/custom-loading";
 
 export function GitHubContributions({
   contributions,

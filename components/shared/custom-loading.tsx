@@ -1,5 +1,5 @@
 import { ScrambleLoading } from "./scramble-loading";
 
-export default function CustomLoading() {
+export function CustomLoading() {
   return <ScrambleLoading variant="muted" />;
 }

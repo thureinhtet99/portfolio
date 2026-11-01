@@ -248,7 +248,7 @@ export function TopNavbar({
                   href={link.href}
                   onClick={() => setMobileOpen(false)}
                   className={cn(
-                    "transition-colors hover:bg-primary hover:text-backgroundq",
+                    "transition-colors hover:bg-primary hover:text-background",
                     isActive(link.href)
                       ? "text-white"
                       : "text-muted-foreground",

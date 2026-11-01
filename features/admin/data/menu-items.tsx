@@ -1,39 +1,58 @@
+import { CustomLoading } from "@/components/shared/custom-loading";
 import {
-  Award,
   BriefcaseBusiness,
   FileText,
   FolderGit2,
   Sparkles,
   User,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { MdOutlineTimeline } from "react-icons/md";
 
+// Each section loads on first visit, so the login screen and the first tab
+// don't download the code of the other five.
+const lazySection = (load: () => Promise<{ default: React.ComponentType }>) =>
+  dynamic(load, { loading: () => <CustomLoading /> });
+
 export const adminMenuItems = [
-  { id: "settings", label: "Settings", icon: <User className="h-4 w-4" /> },
+  {
+    id: "settings",
+    label: "Settings",
+    icon: <User className="h-4 w-4" />,
+    Section: lazySection(() => import("../components/settings-section")),
+  },
   {
     id: "timelines",
     label: "Timelines",
     icon: <MdOutlineTimeline className="h-4 w-4" />,
+    Section: lazySection(() => import("../components/timelines-section")),
   },
   {
     id: "work-experiences",
-    label: "Work exps",
+    label: "Work experiences",
     icon: <BriefcaseBusiness className="h-4 w-4" />,
+    Section: lazySection(
+      () => import("../components/work-experiences-section"),
+    ),
   },
   {
     id: "projects",
     label: "Projects",
     icon: <FolderGit2 className="h-4 w-4" />,
+    Section: lazySection(() => import("../components/projects-section")),
   },
-
   {
     id: "posts",
     label: "Posts",
     icon: <FileText className="h-4 w-4" />,
+    Section: lazySection(() => import("../components/posts-section")),
   },
   {
     id: "assistant",
     label: "Assistant",
     icon: <Sparkles className="h-4 w-4" />,
+    Section: lazySection(() => import("../components/assistant-section")),
   },
-];
+] as const;
+
+export type AdminTabId = (typeof adminMenuItems)[number]["id"];

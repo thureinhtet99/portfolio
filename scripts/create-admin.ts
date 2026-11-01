@@ -6,9 +6,9 @@ import readline from "node:readline";
 import { Writable } from "node:stream";
 import { z } from "zod";
 
-// Creates a local admin account through the same better-auth call as
-// `/api/admin/create-user`, without putting the password in a URL, a log or
-// shell history. Local-only: sign-up is disabled in production.
+// Creates a local admin account through better-auth, without putting the
+// password in a URL, a log or shell history. Local-only: sign-up is disabled in
+// production.
 //
 // Interactive by default (the password prompt is hidden). For automation set
 // ADMIN_EMAIL, ADMIN_PASSWORD and optionally ADMIN_NAME in the environment.

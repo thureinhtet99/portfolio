@@ -3,7 +3,7 @@ import type { ChatErrorCode } from "@/features/assistant/types";
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import type { ContextDoc } from "./build-context";
-import { getAssistantConfig } from "./config";
+import { getAssistantConfig } from "@/features/assistant/services/config.service";
 
 export const jsonError = (
   code: ChatErrorCode,

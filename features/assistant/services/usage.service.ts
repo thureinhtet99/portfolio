@@ -77,25 +77,19 @@ export async function getUsageSummary(): Promise<UsageSummary> {
   const today = dayKey();
   const month = today.slice(0, 7);
 
-  const [todayRow] = await db
-    .select()
+  const [row] = await db
+    .select({
+      todayMicroUsd: sql<number>`coalesce(sum(case when ${chatUsage.day} = ${today} then ${chatUsage.costMicroUsd} else 0 end), 0)`,
+      monthMicroUsd: sql<number>`coalesce(sum(${chatUsage.costMicroUsd}), 0)`,
+      monthRequests: sql<number>`coalesce(sum(${chatUsage.requests}), 0)`,
+    })
     .from(chatUsage)
-    .where(eq(chatUsage.day, today))
-    .limit(1)
-    .all();
-
-  // At most 31 rows, so summing here avoids a typed aggregate select, which
-  // doesn't type-check across the SQLite/Turso client union.
-  const monthRows = await db
-    .select()
-    .from(chatUsage)
-    .where(like(chatUsage.day, `${month}-%`))
-    .all();
+    .where(like(chatUsage.day, `${month}-%`));
 
   return {
-    todayUsd: (todayRow?.costMicroUsd ?? 0) / MICRO,
-    monthUsd: monthRows.reduce((sum, row) => sum + row.costMicroUsd, 0) / MICRO,
-    monthRequests: monthRows.reduce((sum, row) => sum + row.requests, 0),
+    todayUsd: Number(row?.todayMicroUsd ?? 0) / MICRO,
+    monthUsd: Number(row?.monthMicroUsd ?? 0) / MICRO,
+    monthRequests: Number(row?.monthRequests ?? 0),
   };
 }
 
@@ -148,6 +142,12 @@ export async function listUnanswered() {
     .all();
 }
 
-export async function deleteUnanswered(id: string) {
-  await db.delete(chatUnanswered).where(eq(chatUnanswered.id, id));
+/** Deletes one logged question; false when there was no such id. */
+export async function deleteUnanswered(id: string): Promise<boolean> {
+  const deleted = await db
+    .delete(chatUnanswered)
+    .where(eq(chatUnanswered.id, id))
+    .returning({ id: chatUnanswered.id });
+
+  return deleted.length > 0;
 }

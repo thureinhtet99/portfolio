@@ -1,6 +1,6 @@
 import { db } from "@/db/client";
 import { setting } from "@/db/schema";
-import { SETTINGS_KEYS } from "@/features/admin/constants";
+import { SETTINGS_KEYS } from "@/lib/settings-keys";
 import { DEFAULT_BUDGET_USD } from "@/features/assistant/constants";
 import { inArray } from "drizzle-orm";
 

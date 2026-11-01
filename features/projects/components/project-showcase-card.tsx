@@ -12,10 +12,14 @@ export function ProjectShowcaseCard({
   project,
   className,
   techLimit = 3,
+  priority = false,
+  sizes = "(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw",
 }: {
   project: ProjectType;
   className?: string;
   techLimit?: number;
+  priority?: boolean;
+  sizes?: string;
 }) {
   const technologies = Array.isArray(project.technologies)
     ? project.technologies
@@ -64,9 +68,9 @@ export function ProjectShowcaseCard({
                     src={project.image}
                     alt={project.title}
                     fill
-                    priority
+                    priority={priority}
                     className="object-cover"
-                    sizes="(max-width: 768px) 100vw, 50vw"
+                    sizes={sizes}
                   />
                 </div>
               ) : (
@@ -81,40 +85,53 @@ export function ProjectShowcaseCard({
 
         {/* Card body */}
         <div className="p-4 space-y-3">
-          <ViewTransition name={`project-title-${project.slug}`}>
+          <ViewTransition
+            name={`project-title-${project.slug}`}
+            share="text-morph"
+          >
             <h3 className="inline-block text-base font-semibold text-muted-foreground">
               {project.title}
             </h3>
           </ViewTransition>
 
           {project.description && (
-            <p className="text-sm leading-relaxed text-muted-foreground line-clamp-2">
-              {project.description}
-            </p>
+            <ViewTransition
+              name={`project-description-${project.slug}`}
+              share="text-morph"
+            >
+              <p className="text-sm leading-relaxed text-muted-foreground line-clamp-2">
+                {project.description}
+              </p>
+            </ViewTransition>
           )}
 
           {/* Tags */}
           {visibleTechnologies.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Tag className="h-4 w-4" />
-              {visibleTechnologies.map((tech) => (
-                <Badge
-                  key={tech}
-                  variant="secondary"
-                  className="inline-flex items-center rounded-sm border border-muted-foreground/20 bg-muted/50 px-1.5 py-0.5 text-xs text-muted-foreground"
-                >
-                  {tech}
-                </Badge>
-              ))}
-              {remainingCount > 0 && (
-                <Badge
-                  variant="secondary"
-                  className="inline-flex items-center rounded-sm border border-muted-foreground/20 bg-muted/50 px-1.5 py-0.5 text-xs text-muted-foreground"
-                >
-                  +{remainingCount}
-                </Badge>
-              )}
-            </div>
+            <ViewTransition
+              name={`project-tags-${project.slug}`}
+              share="text-morph"
+            >
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Tag className="h-4 w-4" />
+                {visibleTechnologies.map((tech) => (
+                  <Badge
+                    key={tech}
+                    variant="secondary"
+                    className="inline-flex items-center rounded-sm border border-muted-foreground/20 bg-muted/50 px-1.5 py-0.5 text-xs text-muted-foreground"
+                  >
+                    {tech}
+                  </Badge>
+                ))}
+                {remainingCount > 0 && (
+                  <Badge
+                    variant="secondary"
+                    className="inline-flex items-center rounded-sm border border-muted-foreground/20 bg-muted/50 px-1.5 py-0.5 text-xs text-muted-foreground"
+                  >
+                    +{remainingCount}
+                  </Badge>
+                )}
+              </div>
+            </ViewTransition>
           )}
         </div>
       </div>

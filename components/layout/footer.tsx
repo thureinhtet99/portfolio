@@ -6,7 +6,7 @@ import {
 import {
   getSettings,
   getSiteViews,
-} from "@/features/admin/services/settings.service";
+} from "@/lib/settings";
 import Link from "next/link";
 import { FaCode, FaEnvelope, FaGithub, FaLinkedin } from "react-icons/fa";
 

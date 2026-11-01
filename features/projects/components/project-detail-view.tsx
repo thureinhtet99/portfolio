@@ -76,53 +76,61 @@ export function ProjectDetailView({
 
           {/* Project Info */}
           <div className="space-y-6">
-            <ViewTransition name={`project-title-${project.slug}`}>
+            <ViewTransition
+              name={`project-title-${project.slug}`}
+              share="text-morph"
+            >
               <h1 className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] flex items-center justify-center sm:justify-start">
                 {project.title}
               </h1>
-              {/* Links */}
-              <div className="flex items-center justify-center sm:justify-start gap-6">
-                {project.startDate && (
-                  <span className="flex items-center text-sm gap-1">
-                    {format(new Date(project.startDate), "MMM yyyy")}
-                  </span>
-                )}
-                {project.githubUrl && (
-                  <Link
-                    href={project.githubUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`View ${project.title} source on GitHub`}
-                    className="inline-flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors"
-                  >
-                    <FaGithub className="h-5 w-5" aria-hidden="true" />
-                  </Link>
-                )}
-                {project.liveUrl && (
-                  <Link
-                    href={project.liveUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Open ${project.title} live demo`}
-                    className="inline-flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors"
-                  >
-                    <ExternalLink className="h-5 w-5" aria-hidden="true" />
-                  </Link>
-                )}
-              </div>
             </ViewTransition>
+            {/* Links */}
+            <div className="flex items-center justify-center sm:justify-start gap-6">
+              {project.startDate && (
+                <span className="flex items-center text-sm gap-1">
+                  {format(new Date(project.startDate), "MMM yyyy")}
+                </span>
+              )}
+              {project.githubUrl && (
+                <Link
+                  href={project.githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`View ${project.title} source on GitHub`}
+                  className="inline-flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors"
+                >
+                  <FaGithub className="h-5 w-5" aria-hidden="true" />
+                </Link>
+              )}
+              {project.liveUrl && (
+                <Link
+                  href={project.liveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Open ${project.title} live demo`}
+                  className="inline-flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors"
+                >
+                  <ExternalLink className="h-5 w-5" aria-hidden="true" />
+                </Link>
+              )}
+            </div>
 
             {/* Tags */}
             {technologies.length > 0 && (
-              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
-                <Tag className="h-4 w-4" />
+              <ViewTransition
+                name={`project-tags-${project.slug}`}
+                share="text-morph"
+              >
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
+                  <Tag className="h-4 w-4" />
 
-                {technologies.map((tech) => (
-                  <Badge key={tech} variant="outline">
-                    {tech}
-                  </Badge>
-                ))}
-              </div>
+                  {technologies.map((tech) => (
+                    <Badge key={tech} variant="outline">
+                      {tech}
+                    </Badge>
+                  ))}
+                </div>
+              </ViewTransition>
             )}
 
             {/* Collaborators */}
@@ -136,9 +144,14 @@ export function ProjectDetailView({
 
             {/* Description */}
             {project.description && (
-              <div className="prose prose-base prose-invert sm:prose-lg">
-                <ReactMarkdown>{project.description}</ReactMarkdown>
-              </div>
+              <ViewTransition
+                name={`project-description-${project.slug}`}
+                share="text-morph"
+              >
+                <div className="prose prose-base prose-invert sm:prose-lg">
+                  <ReactMarkdown>{project.description}</ReactMarkdown>
+                </div>
+              </ViewTransition>
             )}
           </div>
         </div>

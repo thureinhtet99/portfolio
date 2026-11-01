@@ -1,49 +1,3 @@
-export type UserType = {
-  id: string;
-  name: string;
-  email: string;
-  emailVerified: boolean;
-  image: string | null;
-  createdAt: Date;
-  updatedAt: Date;
-};
-
-export type SessionType = {
-  id: string;
-  expiresAt: Date;
-  token: string;
-  createdAt: Date;
-  updatedAt: Date;
-  ipAddress: string | null;
-  userAgent: string | null;
-  userId: string;
-};
-
-export type AccountType = {
-  id: string;
-  accountId: string;
-  providerId: string;
-  userId: string;
-  accessToken: string | null;
-  refreshToken: string | null;
-  idToken: string | null;
-  accessTokenExpiresAt: Date | null;
-  refreshTokenExpiresAt: Date | null;
-  scope: string | null;
-  password: string | null;
-  createdAt: Date;
-  updatedAt: Date;
-};
-
-export type VerificationType = {
-  id: string;
-  identifier: string;
-  value: string;
-  expiresAt: Date;
-  createdAt: Date | null;
-  updatedAt: Date | null;
-};
-
 export type ProjectType = {
   id: string;
   slug: string;
@@ -67,20 +21,22 @@ export type DemoCredentialType = {
   password: string;
 };
 
+export type WorkPositionType = {
+  id: string;
+  title: string;
+  employmentPeriod: { start: string; end?: string };
+  employmentType?: string;
+  description?: string;
+  skills?: string[];
+  isExpanded?: boolean;
+};
+
 export type WorkType = {
   id: string;
   companyName: string;
   companyLogo?: string;
   companyWebsite?: string;
-  positions: {
-    id: string;
-    title: string;
-    employmentPeriod: { start: string; end?: string };
-    employmentType?: string;
-    description?: string;
-    skills?: string[];
-    isExpanded?: boolean;
-  }[];
+  positions: WorkPositionType[];
 };
 
 export type PostType = {
@@ -96,9 +52,19 @@ export type PostType = {
   updatedAt: Date;
 };
 
+/** A post as shown in lists: everything but the (large) body. */
+export type PostSummaryType = Omit<PostType, "body">;
+
 export type TimelineType = {
   id: string;
   year: string;
   title: string;
   description?: string | null;
+};
+
+export type GitHubContributor = {
+  login: string;
+  avatar_url: string;
+  html_url: string;
+  contributions: number;
 };

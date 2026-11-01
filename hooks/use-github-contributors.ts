@@ -1,23 +1,24 @@
 "use client";
 
-import { GitHubContributor } from "@/app/api/github/contributors/route";
+import { apiRequest } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
+import type { GitHubContributor } from "@/types/index.type";
 import { useQuery } from "@tanstack/react-query";
 
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
 export function useGithubContributors(org: string, repo: string) {
-  return useQuery<GitHubContributor[]>({
-    queryKey: ["github-contributors", org, repo],
-    queryFn: async () => {
-      const res = await fetch(
-        `/api/github/contributors?owner=${org}&repo=${repo}`,
-      );
-      const json = await res.json();
-
-      if (!json.success || !Array.isArray(json.data))
-        throw new Error(json.error || "Failed to fetch contributors");
-
-      return json.data as GitHubContributor[];
-    },
-    staleTime: 86400_000, // 24 hours
+  return useQuery({
+    queryKey: queryKeys.githubContributors(org, repo),
+    queryFn: () =>
+      apiRequest<GitHubContributor[]>(
+        `/api/github/contributors?owner=${encodeURIComponent(org)}&repo=${encodeURIComponent(repo)}`,
+        undefined,
+        "Failed to fetch contributors",
+      ),
+    staleTime: ONE_DAY_MS,
     enabled: !!org && !!repo,
+    // A rate-limited or missing repo will not fix itself in a few seconds.
+    retry: false,
   });
 }

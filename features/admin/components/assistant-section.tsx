@@ -1,23 +1,27 @@
 "use client";
 
-import AdminSectionHeader from "@/components/shared/admin-section-header";
-import CustomLoading from "@/components/shared/custom-loading";
-import DeleteConfirmBox from "@/components/shared/delete-confirm-box";
-import EmptyState from "@/components/shared/empty-state";
+import { AdminSectionHeader } from "@/components/shared/admin-section-header";
+import { CustomLoading } from "@/components/shared/custom-loading";
+import { DeleteConfirmBox } from "@/components/shared/delete-confirm-box";
+import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { APP_CONFIG } from "@/config/app-config";
+import { useConfirmDelete } from "@/hooks/use-confirm-delete";
 import { useCrudResource } from "@/hooks/use-crud";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSaveSettings } from "@/hooks/use-settings";
+import { apiRequest } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
+import { SETTINGS_KEYS } from "@/lib/settings-keys";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import * as z from "zod";
-import { SETTINGS_KEYS } from "../constants";
 
 // Talks to the assistant over HTTP only: admin must not import from other features.
 type AssistantSettings = {
@@ -38,8 +42,6 @@ const budgetSchema = z.object({
   monthlyUsd: z.number().min(0, "Monthly budget can't be negative").max(10000),
 });
 
-const SETTINGS_QUERY_KEY = ["chat-settings"];
-
 const formatUsd = (value: number) => `$${value.toFixed(value < 0.1 ? 4 : 2)}`;
 
 export default function AssistantSection() {
@@ -49,53 +51,28 @@ export default function AssistantSection() {
     dailyUsd?: string;
     monthlyUsd?: string;
   }>({});
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [questionToDelete, setQuestionToDelete] = useState<string | null>(null);
 
-  const settingsQuery = useQuery<AssistantSettings>({
-    queryKey: SETTINGS_QUERY_KEY,
-    queryFn: async () => {
-      const res = await fetch(`/api/${APP_CONFIG.ROUTE.CHAT_SETTINGS}`);
-      const json: {
-        success: boolean;
-        data?: AssistantSettings;
-        error?: string;
-      } = await res.json();
-      if (!json.success || !json.data) {
-        throw new Error(json.error || "Failed to load assistant settings");
-      }
-      return json.data;
-    },
+  const settingsQuery = useQuery({
+    queryKey: queryKeys.chatSettings,
+    queryFn: () =>
+      apiRequest<AssistantSettings>(
+        `/api/${APP_CONFIG.ROUTE.CHAT_SETTINGS}`,
+        undefined,
+        "Failed to load assistant settings",
+      ),
   });
 
   const {
     items: questions,
     isLoading: questionsLoading,
     remove,
-    isMutating,
   } = useCrudResource<UnansweredQuestion>({
     resource: APP_CONFIG.ROUTE.CHAT_QUESTIONS,
     labels: { singular: "question", plural: "questions" },
   });
+  const confirmDelete = useConfirmDelete(remove);
 
-  const save = useMutation({
-    mutationFn: async (values: Record<string, string>) => {
-      for (const [key, value] of Object.entries(values)) {
-        const res = await fetch(`/api/${APP_CONFIG.ROUTE.SETTINGS}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ key, value }),
-        });
-        if (!res.ok) throw new Error("Failed to save assistant settings");
-      }
-    },
-    onSuccess: () => {
-      toast.success("Assistant settings saved");
-      setDraft({});
-      queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY });
-    },
-    onError: (error: Error) => toast.error(error.message),
-  });
+  const save = useSaveSettings();
 
   const data = settingsQuery.data;
   const enabled = draft.enabled ?? data?.config.enabled ?? false;
@@ -122,22 +99,20 @@ export default function AssistantSection() {
       return;
     }
 
-    save.mutate({
-      [SETTINGS_KEYS.CHAT_ENABLED]: String(enabled),
-      [SETTINGS_KEYS.CHAT_DAILY_BUDGET_USD]: String(parsed.data.dailyUsd),
-      [SETTINGS_KEYS.CHAT_MONTHLY_BUDGET_USD]: String(parsed.data.monthlyUsd),
-    });
-  };
-
-  const handleDelete = async () => {
-    if (!questionToDelete) return;
-    try {
-      await remove(questionToDelete);
-      setDeleteDialogOpen(false);
-      setQuestionToDelete(null);
-    } catch {
-      // toast handled by hook
-    }
+    save.mutate(
+      {
+        [SETTINGS_KEYS.CHAT_ENABLED]: String(enabled),
+        [SETTINGS_KEYS.CHAT_DAILY_BUDGET_USD]: String(parsed.data.dailyUsd),
+        [SETTINGS_KEYS.CHAT_MONTHLY_BUDGET_USD]: String(parsed.data.monthlyUsd),
+      },
+      {
+        onSuccess: () => {
+          toast.success("Assistant settings saved");
+          setDraft({});
+          queryClient.invalidateQueries({ queryKey: queryKeys.chatSettings });
+        },
+      },
+    );
   };
 
   return (
@@ -273,10 +248,7 @@ export default function AssistantSection() {
                     variant="ghost"
                     size="icon"
                     aria-label={`Delete question: ${item.question}`}
-                    onClick={() => {
-                      setQuestionToDelete(item.id);
-                      setDeleteDialogOpen(true);
-                    }}
+                    onClick={() => confirmDelete.request(item.id)}
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </Button>
@@ -287,10 +259,7 @@ export default function AssistantSection() {
         </CardContent>
 
         <DeleteConfirmBox
-          deleteDialogOpen={deleteDialogOpen}
-          setDeleteDialogOpen={setDeleteDialogOpen}
-          isLoading={isMutating}
-          handleDelete={handleDelete}
+          {...confirmDelete.dialogProps}
           description="Delete this question? This action cannot be undone."
         />
       </Card>

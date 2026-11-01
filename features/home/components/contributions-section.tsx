@@ -2,7 +2,7 @@ import {
   GitHubContributions,
   GitHubContributionsFallback,
 } from "@/components/ui/github-contributions";
-import { getSettings } from "@/features/admin/services/settings.service";
+import { getSettings } from "@/lib/settings";
 import { getCachedContributions } from "@/lib/get-cached-contributions";
 import { getGithubUsername } from "@/lib/utils";
 import { Suspense } from "react";

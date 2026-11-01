@@ -1,9 +1,6 @@
 // "use client";
 
 import { Button } from "@/components/ui/button";
-import { ProjectShowcaseCard } from "@/features/projects/components/project-showcase-card";
-import { WorkExperienceWithRail } from "@/features/timeline/components/work-experience-with-rail";
-import { ProjectType, WorkType } from "@/types/index.type";
 import { Mail, MapPin, MoveRight, Quote } from "lucide-react";
 import Link from "next/link";
 import React, { ReactNode } from "react";
@@ -13,36 +10,34 @@ import ReactMarkdown from "react-markdown";
 import { LocationMapClient } from "./location-map-client";
 
 type Props = {
-  experiences: WorkType[];
   residence: string;
   lat: number;
   lng: number;
   available: boolean;
-  aboutMe: string;
   intro: string;
-  featuredProjects: ProjectType[];
-  profileImage: string | null;
   resume: string | null;
-  bookingUrl: string | null;
   socialLinks: {
     github: string | null;
     linkedin: string | null;
-    facebook: string | null;
   };
+  /** Featured project cards, or null when there are none. */
+  projects: ReactNode | null;
+  /** Work experience timeline, or null when there are none. */
+  experience: ReactNode | null;
   children: ReactNode;
   contributionsSection: ReactNode;
 };
 
 export function HomeView({
-  experiences,
   residence,
   lat,
   lng,
   available,
   intro,
-  featuredProjects,
   resume,
   socialLinks,
+  projects,
+  experience,
   children,
   contributionsSection,
 }: Props) {
@@ -198,7 +193,7 @@ export function HomeView({
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="section-heading">Featured Projects</h2>
 
-            {featuredProjects.length > 0 && (
+            {projects && (
               <Link
                 href="/projects"
                 transitionTypes={["nav-forward"]}
@@ -212,15 +207,9 @@ export function HomeView({
             )}
           </div>
 
-          {featuredProjects.length > 0 ? (
+          {projects ? (
             <div className="flex flex-col gap-6 sm:flex-row sm:flex-wrap sm:justify-center">
-              {featuredProjects.map((project) => (
-                <ProjectShowcaseCard
-                  key={project.id}
-                  project={project}
-                  className="w-full sm:max-w-120"
-                />
-              ))}
+              {projects}
             </div>
           ) : (
             <p className="text-sm">No featured projects yet.</p>
@@ -232,11 +221,7 @@ export function HomeView({
       <section id="experience-section" className="px-6 py-16 sm:py-20">
         <div className="mx-auto max-w-5xl space-y-10">
           <h2 className="section-heading">Experiences</h2>
-          {experiences.length > 0 ? (
-            <WorkExperienceWithRail experiences={experiences} />
-          ) : (
-            <p className="text-sm">No experiences yet.</p>
-          )}
+          {experience ?? <p className="text-sm">No experiences yet.</p>}
         </div>
       </section>
 

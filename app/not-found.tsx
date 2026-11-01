@@ -94,7 +94,7 @@ export default function NotFound() {
         {/* Body */}
         <div className="space-y-3 px-3 py-4 text-sm leading-relaxed sm:px-5 sm:py-6">
           <p className="flex flex-wrap gap-2">
-            <span className="shrink-0 text-accent">guest@thureinhtet:~$</span>
+            <span className="shrink-0 text-primary">guest@thureinhtet:~$</span>
           </p>
 
           {isTypingComplete && (

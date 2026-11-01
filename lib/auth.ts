@@ -29,7 +29,7 @@ export const auth = betterAuth({
     enabled: true,
     // Public sign-up would hand admin access to anyone, because every signed-in
     // user passes `requireAdminSession`. Dev stays open so
-    // `/api/admin/create-user` can create the first local admin.
+    // `npm run db:create-admin` can create the first local admin.
     disableSignUp: isProduction,
   },
   session: {

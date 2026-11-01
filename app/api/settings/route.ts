@@ -1,130 +1,88 @@
 import { db } from "@/db/client";
 import { setting } from "@/db/schema";
-import { getSettings } from "@/features/admin/services/settings.service";
+import { adminRoute } from "@/lib/api/handler";
+import { parseBody } from "@/lib/api/parse";
+import { ok } from "@/lib/api/response";
 import { CACHE_TAGS, expireCache } from "@/lib/cache-tags";
-import { UnauthorizedError, requireAdminSession } from "@/lib/require-admin";
-import { eq } from "drizzle-orm";
-import { v2 as cloudinary } from "cloudinary";
-import { NextRequest, NextResponse } from "next/server";
+import { destroyByUrl, type CloudinaryResourceType } from "@/lib/cloudinary";
+import { getSettings } from "@/lib/settings";
+import { SETTINGS_KEYS } from "@/lib/settings-keys";
+import { inArray, sql } from "drizzle-orm";
+import * as z from "zod";
 
-cloudinary.config({
-  cloud_name: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
+// Every key the admin may write. The view counter is owned by the homepage.
+const WRITABLE_KEYS = Object.values(SETTINGS_KEYS).filter(
+  (key) => key !== SETTINGS_KEYS.SITE_VIEWS,
+) as [string, ...string[]];
+
+const settingKey = z.enum(WRITABLE_KEYS, { message: "Unknown setting" });
+const settingValue = z.string({ required_error: "Value is required" });
+
+const saveSettingsSchema = z.object({
+  settings: z.record(settingKey, settingValue, {
+    required_error: "No settings provided",
+  }),
 });
 
-// GET - Fetch a setting by key
-export async function GET(req: NextRequest) {
-  try {
-    const { searchParams } = new URL(req.url);
-    const key = searchParams.get("key");
-
-    if (!key) {
-      // Return all settings
-      const settingsObj = await getSettings();
-      return NextResponse.json({ success: true, data: settingsObj });
-    }
-
-    const result = await db
-      .select()
-      .from(setting)
-      .where(eq(setting.key, key))
-      .limit(1)
-      .all();
-    if (result.length === 0)
-      return NextResponse.json({ success: true, data: null });
-
-    return NextResponse.json({ success: true, data: result[0].value });
-  } catch (error) {
-    console.error("Error fetching setting:", error);
-    return NextResponse.json(
-      { success: false, error: "Failed to fetch setting" },
-      { status: 500 },
-    );
-  }
-}
-
-// POST - Create or update a setting
-export async function POST(req: NextRequest) {
-  try {
-    await requireAdminSession(req);
-    const body = await req.json();
-    const { key, value } = body;
-    if (!key || value === undefined) {
-      return NextResponse.json(
-        { error: "Key and value are required" },
-        { status: 400 },
-      );
-    }
-
-    // Check if setting exists
-    const existing = await db
-      .select()
-      .from(setting)
-      .where(eq(setting.key, key))
-      .limit(1)
-      .all();
-
-    // Delete old file from Cloudinary if updating profileImage or resume
-    if (existing.length > 0 && (key === "profileImage" || key === "resume")) {
-      const oldValue = existing[0].value;
-      if (oldValue && value && oldValue !== value) {
-        try {
-          // Extract public_id from Cloudinary URL
-          const urlParts = oldValue.split("/");
-          const uploadIndex = urlParts.indexOf("upload");
-          if (uploadIndex !== -1 && uploadIndex < urlParts.length - 1) {
-            const publicIdWithExtension = urlParts
-              .slice(uploadIndex + 2)
-              .join("/");
-            const publicId = publicIdWithExtension.split(".")[0];
-
-            // For PDFs, need to specify resource_type
-            const resourceType = key === "resume" ? "raw" : "image";
-            await cloudinary.uploader.destroy(publicId, {
-              resource_type: resourceType,
-            });
-          }
-        } catch (cloudinaryError) {
-          console.error(
-            "Failed to delete old file from Cloudinary:",
-            cloudinaryError,
-          );
-          // Continue with update even if Cloudinary deletion fails
-        }
+// `{ settings: { key: value, ... } }` saves several keys in one request. The
+// single-key form `{ key, value }` is still accepted and normalized to it.
+const normalizeBody = (body: unknown) =>
+  typeof body === "object" && body !== null && "key" in body
+    ? {
+        settings: {
+          [String(body.key)]: "value" in body ? body.value : undefined,
+        },
       }
-    }
+    : body;
 
-    if (existing.length > 0) {
-      // Update existing
-      await db
-        .update(setting)
-        .set({ value, updatedAt: new Date() })
-        .where(eq(setting.key, key));
-    } else {
-      // Create new
-      await db.insert(setting).values({
-        id: crypto.randomUUID(),
-        key,
-        value,
-        updatedAt: new Date(),
-      });
-    }
+// Settings that hold an uploaded file, replaced files are deleted from Cloudinary.
+const FILE_SETTINGS: Record<string, CloudinaryResourceType> = {
+  [SETTINGS_KEYS.PROFILE_IMAGE]: "image",
+  [SETTINGS_KEYS.RESUME]: "raw",
+};
 
-    expireCache(CACHE_TAGS.settings);
+// GET - every setting, for the admin dashboard (the public site reads them server-side)
+export const GET = adminRoute("Failed to fetch settings", async () =>
+  ok(await getSettings()),
+);
 
-    return NextResponse.json({ success: true, message: "Setting saved" });
-  } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return NextResponse.json(
-        { success: false, error: "Unauthorized" },
-        { status: 401 },
-      );
-    }
-    console.error("Error saving setting:", error);
-    return NextResponse.json(
-      { error: "Failed to save setting" },
-      { status: 500 },
-    );
-  }
-}
+// POST - create or update settings
+export const POST = adminRoute("Failed to save settings", async (req) => {
+  const { settings } = await parseBody(
+    req,
+    z.preprocess(normalizeBody, saveSettingsSchema),
+  );
+  const entries = Object.entries(settings) as [string, string][];
+  const now = new Date();
+
+  const fileKeys = entries
+    .map(([key]) => key)
+    .filter((key) => key in FILE_SETTINGS);
+  const previous = fileKeys.length
+    ? await db.select().from(setting).where(inArray(setting.key, fileKeys))
+    : [];
+
+  await Promise.all(
+    entries.map(([key, value]) =>
+      db
+        .insert(setting)
+        .values({ id: crypto.randomUUID(), key, value, updatedAt: now })
+        .onConflictDoUpdate({
+          target: setting.key,
+          set: { value: sql`excluded.value`, updatedAt: now },
+        }),
+    ),
+  );
+  expireCache(CACHE_TAGS.settings);
+
+  await Promise.all(
+    previous
+      .filter(
+        (row) =>
+          row.value && settings[row.key] && row.value !== settings[row.key],
+      )
+      .map((row) => destroyByUrl(row.value, FILE_SETTINGS[row.key])),
+  );
+
+  return ok();
+});

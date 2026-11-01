@@ -1,12 +1,12 @@
 import { Footer } from "@/components/layout/footer";
-import { getAssistantConfig } from "@/app/api/chat/config";
+import { getAssistantConfig } from "@/features/assistant/services/config.service";
 import { TopNavbar } from "@/components/layout/top-navbar";
 import QueryProvider from "@/components/providers/query-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import {
   getSettings,
   getSiteViews,
-} from "@/features/admin/services/settings.service";
+} from "@/lib/settings";
 import { getSiteUrl } from "@/lib/base-url";
 import { AssistantLauncher } from "@/features/assistant/components/assistant-launcher";
 import { Analytics } from "@vercel/analytics/next";

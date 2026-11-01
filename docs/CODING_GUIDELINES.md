@@ -37,7 +37,6 @@ This is the current folder structure:
 │   │
 │   └── api/                                     -> api endpoints, one folder per resource
 │       ├── auth/[...all]/route.ts
-│       ├── admin/create-user/route.ts
 │       ├── projects/route.ts
 │       ├── timelines/route.ts
 │       ├── work-experiences/route.ts
@@ -68,7 +67,6 @@ This is the current folder structure:
 │   │       ├── projects-view.tsx
 │   │       ├── project-showcase-card.tsx
 │   │       ├── project-detail-view.tsx
-│   │       ├── project-credentials-panel.tsx
 │   │       └── contributors-section.tsx
 │   │       (no data/ — DB-backed via app/api/projects)
 │   │
@@ -102,9 +100,10 @@ This is the current folder structure:
 │       ├── components/
 │       │   ├── admin-view.tsx
 │       │   ├── settings-section.tsx
-│       │   ├── timeline-section.tsx
-│       │   ├── work-exp-section.tsx
-│       │   ├── project-section.tsx
+│       │   ├── timelines-section.tsx
+│       │   ├── work-experiences-section.tsx
+│       │   ├── projects-section.tsx
+│       │   ├── project-credentials-panel.tsx
 │       │   ├── posts-section.tsx
 │       │   └── assistant-section.tsx
 │       └── data/
@@ -114,27 +113,31 @@ This is the current folder structure:
 │   ├── ui/                                       # shadcn primitives (new-york style)
 │   │   ├── button.tsx, card.tsx, input.tsx, dialog.tsx, ...
 │   │   ├── work-experience.tsx                   -> vendored registry component (ncdai/chanhdai.com)
-│   │   └── contribution-graph.tsx                -> vendored registry component
+│   │   ├── contribution-graph.tsx                -> vendored registry component
+│   │   └── timescale.tsx                         -> horizontal timescale primitive (/timeline only)
 │   ├── layout/
 │   │   ├── top-navbar.tsx
 │   │   ├── footer.tsx
-│   │   ├── breadcrumbs.tsx
 │   │   └── data/
 │   │       └── nav-links.ts
 │   ├── providers/
 │   │   └── query-provider.tsx
-│   ├── shared/
-│   │   ├── delete-confirm-box.tsx
-│   │   ├── empty-state.tsx
-│   │   ├── admin-section-header.tsx
-│   │   ├── custom-loading.tsx
-│   │   └── fade-animation.tsx
-│   └── timescale.tsx                             # standalone horizontal-timescale primitive (/timeline only)
+│   ├── shared/                                   # named exports only
+│   │   ├── admin-list-section.tsx, admin-section-header.tsx, admin-item-card.tsx
+│   │   ├── admin-item-actions.tsx, icon-action-button.tsx
+│   │   ├── admin-form-card.tsx, form-field.tsx, form-actions.tsx
+│   │   ├── file-dropzone.tsx, image-upload-field.tsx, settings-card.tsx
+│   │   ├── confirm-dialog.tsx, delete-confirm-box.tsx
+│   │   └── empty-state.tsx, custom-loading.tsx, scramble-loading.tsx
 │
 ├── lib/
-│   ├── auth.ts
-│   ├── auth-client.ts
-│   ├── base-url.ts
+│   ├── api/                                      # route-handler helpers: handler, parse, response, crud
+│   ├── schemas/                                  # Zod input schemas shared by routes and admin forms
+│   ├── api-client.ts                             # client-side apiRequest
+│   ├── auth.ts, auth-client.ts, require-admin.ts
+│   ├── base-url.ts, cache-tags.ts, query-keys.ts
+│   ├── settings.ts, settings-keys.ts             # keys are client-safe, settings.ts is server-only
+│   ├── cloudinary.ts, github.ts, github-repo.ts, ids.ts
 │   ├── get-cached-contributions.ts
 │   └── utils.ts
 │
@@ -142,22 +145,25 @@ This is the current folder structure:
 │   ├── schema.ts
 │   ├── client.ts                                 # picks turso.ts vs sqlite.ts based on VERCEL env
 │   ├── turso.ts
-│   └── sqlite.ts
+│   ├── sqlite.ts
+│   └── json-text.ts                              # jsonText() column type for list-like columns
 │
 ├── drizzle/                                      # auto-generated, never hand-edited
-│   ├── 0000_moaning_salo.sql … 0005_sweet_puppet_master.sql
+│   ├── 0000_moaning_salo.sql … 0008_remove_project_objectives.sql
 │   └── meta/
 │
 ├── data/                                         # only cross-feature/global static data
-│   └── countries.json                            # currently unreferenced, reserved for About rework
+│   └── countries.json                            # residence suggestions in admin settings
 │
 ├── types/
 │   └── index.type.ts
 │
 ├── hooks/
 │   ├── use-crud.ts                               # useCrudResource — generic admin CRUD via TanStack Query
+│   ├── use-settings.ts                           # useSettings / useSaveSettings
+│   ├── use-confirm-delete.ts
+│   ├── use-github-contributors.ts
 │   ├── use-image-upload.ts
-│   └── use-mobile.ts
 │
 ├── config/
 │   └── app-config.ts
@@ -207,21 +213,23 @@ This is the current folder structure:
 **API routes**
 
 - One `route.ts` per resource in `app/api/<resource>/`
-- Method convention: `GET` list, `POST` create, `PUT` update (id in body), `PATCH` bulk reorder only, `DELETE` (`?id=` query param)
-- Always return `{ success: boolean, data?, error? }`
-- Validate required fields before writing; return `400` on invalid input, `404` when a lookup misses, `500` on unexpected errors
+- Method convention: `GET` list, `POST` create (201), `PUT` update (id in body), `PATCH` bulk reorder only (`{ items: [{ id, order }] }`), `DELETE` (`?id=` query param)
+- Export each verb as `adminRoute(...)` (or `publicRoute(...)` for open reads) from `lib/api/handler.ts`; it checks the session and turns thrown errors into responses, so handlers contain no `try/catch`
+- Always return `{ success: boolean, data?, error? }` via `ok()` / `fail()` from `lib/api/response.ts` (the chat and `send` routes are the documented exceptions)
+- Validate with a Zod schema from `lib/schemas/` via `parseBody()` (the admin forms use the same schema): `400` on invalid input, `404` when a lookup misses (`updateById` / `deleteById` do this), `409` on a duplicate slug, `500` only for unexpected errors
+- List-like columns are `jsonText()` columns: read and write plain arrays, never `JSON.parse` / `JSON.stringify`
 
 **Prefer**
 
 - Composition
-- Reusable hooks (`useCrudResource`, `useImageUpload`) over hand-rolled fetch/state per admin section
+- Reusable hooks (`useAdminCrudSection`, `useCrudResource`, `useImageUpload`, `useSettings`) over hand-rolled fetch/state per admin section
 - Reusable components
 
 **Avoid**
 
 - Prop drilling
 - Deeply nested JSX
-- Duplicate logic — especially duplicate fetch/mutation code in admin sections; use `useCrudResource`
+- Duplicate logic — especially duplicate fetch/mutation code in admin sections; use `useAdminCrudSection` / `useCrudResource`, and `apiRequest` for any other call to our API
 
 **Always**
 
