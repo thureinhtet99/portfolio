@@ -193,6 +193,7 @@ App Router, file-based. Route groups don't affect URLs.
 
 - Powered by **Better Auth**, email/password only.
 - `lib/auth.ts` — server-side auth instance: Drizzle adapter (`sqlite` provider — works against both local SQLite and Turso), 7‑day sessions with 1‑day update age, secret from `BETTER_AUTH_SECRET`.
+- Base URL and trusted origins come from `lib/base-url.ts`. In production an explicit non-localhost `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_SITE_URL` / `BETTER_AUTH_URL` wins (the custom domain); otherwise Vercel's `VERCEL_URL` (previews). `getTrustedOrigins()` adds the site URL, `VERCEL_PROJECT_PRODUCTION_URL`, the deployment host and the original `thureinhtet-portfolio.vercel.app`; localhost only outside production. A sign-in from a host missing here gets 403 "Invalid origin".
 - `lib/auth-client.ts` — client-side hooks (`useSession`, `signIn`, `signOut`).
 - `app/api/auth/[...all]/route.ts` — catch-all handler for Better Auth's internal endpoints.
 - `app/admin/page.tsx` — the entire auth gate: shows a login form when `useSession()` has no session, `<AdminView />` once authenticated. No middleware-based route protection.
@@ -278,6 +279,15 @@ Any signed-in user passes `requireAdminSession`, so public sign-up is disabled w
 **AI assistant:** put `GEMINI_API_KEY` in `.env.local`, then in `/admin` → Assistant switch it on and set the daily and monthly budgets (`db:seed` already enables it locally with $1 and $3). It is off by default and fails closed: no key, switch off, or a budget reached all hide or pause it for visitors. Set a spend cap in Google AI Studio / Cloud Billing as the real backstop, and use a paid-tier key in production (on the free tier Google uses prompts to improve its products). Before enabling it in production, apply migration `0007` (tables `chat_usage`, `chat_unanswered`) to the production database yourself, then add the key and switch it on. Answers cost roughly a third of a cent each on Gemini 3.1 Flash-Lite (estimates; see `PRICING` in `features/assistant/constants.ts`).
 
 **Checks:** `npm run typecheck`, `npm run lint` (`next lint` no longer exists in Next 16). A local `next build` needs a non-localhost URL because `lib/base-url.ts` rejects localhost in production mode, e.g. `NEXT_PUBLIC_BASE_URL=https://portfolio.example npm run build` (do not persist that value).
+
+## 11. Deploying (Vercel + custom domain)
+
+1. Back up Turso (`turso db shell <db> .dump > backup.sql`). Several migrations drop columns.
+2. Apply pending migrations to Turso from your machine, credentials only in the shell: `VERCEL=1 TURSO_DATABASE_URL=… TURSO_AUTH_TOKEN=… npx drizzle-kit migrate`. Do this before the new build: the root layout reads the `quest` table, so an unmigrated DB breaks every page, and the build reads the DB too.
+3. Vercel → Environment Variables (Production): everything in `.env.example` that you use, plus `TURSO_*` and a real `BETTER_AUTH_SECRET`. Set `BETTER_AUTH_URL`, `NEXT_PUBLIC_BASE_URL` and `NEXT_PUBLIC_SITE_URL` to the canonical `https://` domain, Production only, so previews use their own URL. `NEXT_PUBLIC_*` values are baked in at build time: redeploy after changing them.
+4. Vercel → Domains: add apex and `www`, make one primary and redirect the other; add the DNS records Vercel shows.
+5. Allow the domain in the CARTO key's referrers.
+6. After deploy: admin sign-in on the domain, a photo and a video upload, `/sitemap.xml` and `og:url` use the domain.
 
 ---
 

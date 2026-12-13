@@ -1,7 +1,7 @@
 import { db } from "@/db/client";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { getBaseUrl } from "@/lib/base-url";
+import { getBaseUrl, getTrustedOrigins } from "@/lib/base-url";
 
 const isProduction = process.env.NODE_ENV === "production";
 
@@ -38,8 +38,5 @@ export const auth = betterAuth({
   },
   secret: getAuthSecret(),
   baseURL: getBaseUrl(),
-  trustedOrigins: [
-    "https://thureinhtet-portfolio.vercel.app",
-    "http://localhost:3000",
-  ],
+  trustedOrigins: getTrustedOrigins(),
 });
