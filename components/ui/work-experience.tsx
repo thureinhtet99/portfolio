@@ -46,8 +46,6 @@ export type ExperienceItemType = {
   id: string;
   /** Name of the company where the experience was gained */
   companyName: string;
-  /** URL or path to the company's logo image */
-  companyLogo?: string;
   /** URL to the company's website. */
   companyWebsite?: string;
   /**
@@ -84,38 +82,23 @@ export type ExperienceItemProps = {
 
 export function ExperienceItem({ experience }: ExperienceItemProps) {
   return (
-    <div className="space-y-1 py-1">
-      <div className="flex items-center gap-3">
-        <div className="flex size-6 shrink-0 items-center justify-center">
-          {experience.companyLogo ? (
-            <img
-              src={experience.companyLogo}
-              alt={experience.companyName}
-              className="size-6 rounded-full"
-              aria-hidden
-            />
-          ) : (
-            <span />
-          )}
-        </div>
+    <div className="space-y-2">
+      <h3 className="min-w-0 text-base leading-snug font-medium text-foreground break-words sm:text-lg">
+        {experience.companyWebsite ? (
+          <a
+            className="hover:bg-primary hover:text-background text-2xl font-bold"
+            href={experience.companyWebsite}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {experience.companyName}
+          </a>
+        ) : (
+          experience.companyName
+        )}
+      </h3>
 
-        <h3 className="min-w-0 text-base leading-snug text-white break-words sm:text-lg">
-          {experience.companyWebsite ? (
-            <a
-              className="hover:bg-primary hover:text-background"
-              href={experience.companyWebsite}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {experience.companyName}
-            </a>
-          ) : (
-            experience.companyName
-          )}
-        </h3>
-      </div>
-
-      <div className="relative space-y-4 before:absolute before:left-3 before:h-full before:w-px before:bg-border">
+      <div className="space-y-4">
         {experience.positions.map((position) => (
           <ExperiencePositionItem key={position.id} position={position} />
         ))}
@@ -155,34 +138,26 @@ export function ExperiencePositionItem({
       disabled={!position.description}
       asChild
     >
-      <div className="relative last:before:absolute last:before:h-full last:before:w-4 last:before:bg-background">
+      <div data-position-year={start.match(/\d{4}/)?.[0]} className="relative">
         <CollapsibleTrigger
           className={cn(
             "group/experience-position not-prose block w-full text-left select-none",
-            "relative before:absolute before:-top-1 before:-right-1 before:-bottom-1.5 before:left-7 before:rounded-lg hover:before:bg-muted-foreground/5",
+            "relative before:absolute before:-top-1 before:-right-1 before:-bottom-1.5 before:-left-1 before:rounded-lg hover:before:bg-muted-foreground/5",
             "data-disabled:before:content-none",
           )}
         >
           <div className="relative z-1 mb-1 flex items-start gap-3 text-base">
-            <div
-              className={cn(
-                "flex size-6 shrink-0 items-center justify-center rounded-lg",
-                "bg-muted text-muted-foreground",
-                "[&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-              )}
-            />
-            {/* {position.icon ?? <BriefcaseBusinessIcon />} */}
-
-            <h3 className="min-w-0 flex-1 text-base break-words text-balance text-foreground sm:text-lg">
+            {/* A span, not a heading: headings are not allowed inside a button. */}
+            <span className="block min-w-0 flex-1 text-base break-words text-balance text-foreground sm:text-lg">
               {position.title}
-            </h3>
+            </span>
 
             <div className="shrink-0 text-muted-foreground group-disabled/experience-position:hidden [&_svg]:h-lh [&_svg]:w-4">
               <ChevronsUpDownIcon ref={chevronsUpDownIconRef} duration={0.15} />
             </div>
           </div>
 
-          <dl className="relative z-1 flex flex-wrap items-center gap-x-2 gap-y-1 pl-9 text-sm text-muted-foreground divide-x divide-muted-foreground/30">
+          <dl className="relative z-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground divide-x divide-muted-foreground/30">
             {position.employmentType && (
               <div className="pr-2">
                 <dt className="sr-only">Employment Type</dt>
@@ -217,7 +192,7 @@ export function ExperiencePositionItem({
 
         <CollapsibleContent className="overflow-hidden">
           {position.description && (
-            <Prose className="pt-2 pl-9 text-sm break-words text-muted-foreground sm:text-base">
+            <Prose className="pt-2 text-sm break-words text-muted-foreground sm:text-base">
               <ReactMarkdown>{position.description}</ReactMarkdown>
             </Prose>
           )}

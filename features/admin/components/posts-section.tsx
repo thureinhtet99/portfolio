@@ -1,340 +1,239 @@
-import AdminSectionHeader from "@/components/shared/admin-section-header";
-import CustomLoading from "@/components/shared/custom-loading";
-import DeleteConfirmBox from "@/components/shared/delete-confirm-box";
-import EmptyState from "@/components/shared/empty-state";
+"use client";
+
+import { AdminFormCard } from "@/components/shared/admin-form-card";
+import { AdminItemActions } from "@/components/shared/admin-item-actions";
+import { AdminItemCard } from "@/components/shared/admin-item-card";
+import { AdminListSection } from "@/components/shared/admin-list-section";
+import { DeleteConfirmBox } from "@/components/shared/delete-confirm-box";
+import { FormActions } from "@/components/shared/form-actions";
+import { TextField } from "@/components/shared/form-field";
+import { IconActionButton } from "@/components/shared/icon-action-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { APP_CONFIG } from "@/config/app-config";
-import { useCrudResource } from "@/hooks/use-crud";
-import { generateSlug } from "@/lib/utils";
+import { postInputSchema } from "@/lib/schemas/post";
+import { generateSlug, joinList, splitList } from "@/lib/utils";
 import { PostType } from "@/types/index.type";
-import { AdminItemActions } from "@/components/shared/admin-item-actions";
-import { Eye, EyeOff, Save } from "lucide-react";
-import { useState } from "react";
-import { toast } from "sonner";
+import { Eye, EyeOff } from "lucide-react";
+import { useAdminCrudSection } from "../hooks/use-admin-crud-section";
+
+type PostForm = {
+  slug: string;
+  title: string;
+  excerpt: string;
+  body: string;
+  tags: string;
+  published: boolean;
+};
+
+const emptyForm = (): PostForm => ({
+  slug: "",
+  title: "",
+  excerpt: "",
+  body: "",
+  tags: "",
+  published: false,
+});
 
 export default function PostsSection() {
-  const {
-    items: posts,
-    isMutating,
-    create,
-    update,
-    remove,
-    moveUp,
-    moveDown,
-  } = useCrudResource<PostType>({
+  const section = useAdminCrudSection<PostType, PostForm>({
     resource: APP_CONFIG.ROUTE.POSTS,
     labels: { singular: "post", plural: "posts" },
-  });
-
-  const [isAdding, setIsAdding] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [postToDelete, setPostToDelete] = useState<string | null>(null);
-  const [formData, setFormData] = useState({
-    slug: "",
-    title: "",
-    excerpt: "",
-    body: "",
-    tags: "",
-    published: false,
-  });
-
-  const resetForm = () => {
-    setFormData({
-      slug: "",
-      title: "",
-      excerpt: "",
-      body: "",
-      tags: "",
-      published: false,
-    });
-  };
-
-  const handleCancel = () => {
-    resetForm();
-    setIsAdding(false);
-    setEditingId(null);
-  };
-
-  const handleSave = async () => {
-    if (!formData.slug || !formData.title || !formData.body) {
-      toast.error("Slug, title, and body are required");
-      return;
-    }
-
-    try {
-      const payload = {
-        slug: formData.slug,
-        title: formData.title,
-        excerpt: formData.excerpt || undefined,
-        body: formData.body,
-        tags: formData.tags
-          ? formData.tags
-              .split(",")
-              .map((t) => t.trim())
-              .filter(Boolean)
-          : [],
-        published: formData.published,
-      };
-
-      if (editingId) {
-        await update({ id: editingId, ...payload });
-        setEditingId(null);
-      } else {
-        await create(payload);
-        setIsAdding(false);
-      }
-      resetForm();
-    } catch (error) {
-      console.error("Failed to save post: ", error);
-    }
-  };
-
-  const handleEdit = (post: PostType) => {
-    setEditingId(post.id);
-    setFormData({
+    emptyForm,
+    toForm: (post) => ({
       slug: post.slug,
       title: post.title,
-      excerpt: post.excerpt || "",
+      excerpt: post.excerpt ?? "",
       body: post.body,
-      tags: post.tags?.join(", ") || "",
+      tags: joinList(post.tags),
       published: post.published,
-    });
-    setIsAdding(false);
-  };
-
-  const openDeleteDialog = (id: string) => {
-    setPostToDelete(id);
-    setDeleteDialogOpen(true);
-  };
-
-  const handleDelete = async () => {
-    if (!postToDelete) return;
-    await remove(postToDelete);
-    setDeleteDialogOpen(false);
-    setPostToDelete(null);
-  };
+    }),
+    toPayload: ({ tags, ...form }) => ({ ...form, tags: splitList(tags) }),
+    schema: postInputSchema,
+  });
 
   const togglePublished = async (post: PostType) => {
-    await update({
-      id: post.id,
-      slug: post.slug,
-      title: post.title,
-      excerpt: post.excerpt,
-      body: post.body,
-      tags: post.tags,
-      published: !post.published,
-    });
+    try {
+      await section.update({
+        id: post.id,
+        slug: post.slug,
+        title: post.title,
+        excerpt: post.excerpt ?? undefined,
+        body: post.body,
+        tags: post.tags,
+        published: !post.published,
+      });
+    } catch {
+      // The mutation already toasted the reason.
+    }
   };
 
   return (
-    <Card>
-      <AdminSectionHeader
-        title="Posts"
-        count={posts.length}
-        onAdd={() => setIsAdding(!isAdding)}
-        addLabel="Add Post"
-      />
-      <CardContent className="space-y-4">
-        {(isAdding || editingId) && (
-          <Card>
-            <CardContent className="space-y-6">
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Title *</Label>
-                  <Input
-                    value={formData.title}
-                    onChange={(e) => {
-                      const title = e.target.value;
-                      setFormData((prev) => ({
-                        ...prev,
-                        title,
-                        slug: editingId ? prev.slug : generateSlug(title),
-                      }));
-                    }}
-                    placeholder="My First Post"
-                    className="h-11"
-                  />
+    <AdminListSection
+      title="Posts"
+      addLabel="Add Post"
+      count={section.items.length}
+      onAdd={section.startAdd}
+      isLoading={section.isLoading}
+      isError={section.isError}
+      emptyMessage="No posts added yet."
+      form={
+        section.isFormOpen && (
+          <PostFormCard
+            form={section.form}
+            patch={section.patch}
+            isNew={section.editingId === null}
+            onSave={section.save}
+            onCancel={section.cancel}
+            isPending={section.isBusy}
+          />
+        )
+      }
+      dialogs={
+        <DeleteConfirmBox
+          {...section.deleteDialogProps}
+          description="Are you sure you want to delete this post? This action cannot be undone."
+        />
+      }
+    >
+      {section.items.map((post, idx) => (
+        <AdminItemCard key={post.id} isEditing={section.editingId === post.id}>
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex-1 min-w-0 space-y-2">
+              <h3 className="font-semibold text-base sm:text-lg wrap-break-word">
+                {post.title}
+              </h3>
+              <p className="text-sm text-muted-foreground mt-1">#{post.slug}</p>
+              <Badge variant={post.published ? "default" : "outline"}>
+                {post.published ? "Published" : "Draft"}
+              </Badge>
+              {post.tags && post.tags.length > 0 && (
+                <div className="flex flex-wrap gap-1 mt-2">
+                  {post.tags.map((tag) => (
+                    <Badge
+                      key={tag}
+                      variant="outline"
+                      className="text-xs border-muted-foreground/20"
+                    >
+                      {tag}
+                    </Badge>
+                  ))}
                 </div>
-                <div className="space-y-2">
-                  <Label>Slug *</Label>
-                  <Input
-                    value={formData.slug}
-                    onChange={(e) =>
-                      setFormData({ ...formData, slug: e.target.value })
-                    }
-                    placeholder="my-first-post"
-                    className="h-11"
-                  />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label>Excerpt</Label>
-                <Input
-                  value={formData.excerpt}
-                  onChange={(e) =>
-                    setFormData({ ...formData, excerpt: e.target.value })
-                  }
-                  placeholder="A short summary of the post"
-                  className="h-11"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Body *</Label>
-                <p className="text-xs text-muted-foreground">
-                  Supports Markdown formatting (e.g., **bold**, *italic*,
-                  [links]())
-                </p>
-                <Textarea
-                  value={formData.body}
-                  onChange={(e) =>
-                    setFormData({ ...formData, body: e.target.value })
-                  }
-                  placeholder="Write your post content in Markdown..."
-                  className="min-h-50"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Tags (comma-separated)</Label>
-                <Input
-                  value={formData.tags}
-                  onChange={(e) =>
-                    setFormData({ ...formData, tags: e.target.value })
-                  }
-                  placeholder="nextjs, react, webdev"
-                  className="h-11"
-                />
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  size="lg"
-                  variant={formData.published ? "default" : "outline"}
-                  onClick={() =>
-                    setFormData({ ...formData, published: !formData.published })
-                  }
-                  type="button"
-                >
-                  {formData.published ? (
-                    <Eye className="h-4 w-4" />
-                  ) : (
-                    <EyeOff className="h-4 w-4" />
-                  )}
-                  {formData.published ? "Published" : "Draft"}
-                </Button>
-              </div>
-              <div className="flex gap-2">
-                <Button
-                  onClick={handleSave}
-                  className="flex-1"
-                  size="lg"
-                  disabled={isMutating}
-                >
-                  <Save className="h-4 w-4" />
-                  {isMutating ? "Saving..." : editingId ? "Update" : "Create"}
-                </Button>
-                <Button
-                  onClick={handleCancel}
-                  variant="outline"
-                  size="lg"
-                  disabled={isMutating}
-                >
-                  Cancel
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        <div className="space-y-3">
-          {posts.length === 0 && isMutating ? (
-            <CustomLoading />
-          ) : (
-            <>
-              {posts.map((post, index) => (
-                <Card
-                  key={post.id}
-                  className={`border border-muted-foreground/20 hover:border-muted-foreground ${editingId === post.id ? "border-primary" : ""}`}
-                >
-                  <CardContent className="px-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex-1 min-w-0 space-y-2">
-                        <h3 className="font-semibold text-base sm:text-lg wrap-break-word">
-                          {post.title}
-                        </h3>
-                        <p className="text-sm text-muted-foreground mt-1">
-                          #{post.slug}
-                        </p>
-                        <Badge variant={post.published ? "default" : "outline"}>
-                          {post.published ? "Published" : "Draft"}
-                        </Badge>
-                        {post.tags && post.tags.length > 0 && (
-                          <div className="flex flex-wrap gap-1 mt-2">
-                            {post.tags.map((tag) => (
-                              <Badge
-                                key={tag}
-                                variant="outline"
-                                className="text-xs border-muted-foreground/20"
-                              >
-                                {tag}
-                              </Badge>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      <AdminItemActions
-                        onMoveUp={() => moveUp(index)}
-                        onMoveDown={() => moveDown(index)}
-                        onEdit={() => handleEdit(post)}
-                        onDelete={() => openDeleteDialog(post.id)}
-                        isFirst={index === 0}
-                        isLast={index === posts.length - 1}
-                        itemTypeName="post"
-                        extra={
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => togglePublished(post)}
-                            aria-label={
-                              post.published
-                                ? `Unpublish post ${post.title}`
-                                : `Publish post ${post.title}`
-                            }
-                            title={post.published ? "Unpublish" : "Publish"}
-                            className="h-9 w-9 p-0"
-                          >
-                            {post.published ? (
-                              <Eye className="h-4 w-4" aria-hidden="true" />
-                            ) : (
-                              <EyeOff className="h-4 w-4" aria-hidden="true" />
-                            )}
-                          </Button>
-                        }
-                      />
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-              {posts.length === 0 && (
-                <EmptyState message="No posts added yet." />
               )}
-            </>
-          )}
-        </div>
-      </CardContent>
+            </div>
 
-      <DeleteConfirmBox
-        deleteDialogOpen={deleteDialogOpen}
-        setDeleteDialogOpen={setDeleteDialogOpen}
-        isLoading={isMutating}
-        handleDelete={handleDelete}
-        description="Are you sure you want to delete this post? This action cannot be undone."
+            <AdminItemActions
+              itemTypeName="post"
+              onMoveUp={() => section.move(idx, -1)}
+              onMoveDown={() => section.move(idx, 1)}
+              onEdit={() => section.startEdit(post)}
+              onDelete={() => section.requestDelete(post.id)}
+              isFirst={idx === 0}
+              isLast={idx === section.items.length - 1}
+              disabled={section.isBusy}
+              extra={
+                <IconActionButton
+                  label={
+                    post.published
+                      ? `Unpublish post ${post.title}`
+                      : `Publish post ${post.title}`
+                  }
+                  onClick={() => togglePublished(post)}
+                  disabled={section.isBusy}
+                >
+                  {post.published ? (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </IconActionButton>
+              }
+            />
+          </div>
+        </AdminItemCard>
+      ))}
+    </AdminListSection>
+  );
+}
+
+function PostFormCard({
+  form,
+  patch,
+  isNew,
+  onSave,
+  onCancel,
+  isPending,
+}: {
+  form: PostForm;
+  patch: (partial: Partial<PostForm>) => void;
+  /** New posts get their slug from the title; existing slugs are left alone. */
+  isNew: boolean;
+  onSave: () => void;
+  onCancel: () => void;
+  isPending: boolean;
+}) {
+  return (
+    <AdminFormCard>
+      <div className="grid sm:grid-cols-2 gap-4">
+        <TextField
+          label="Title"
+          required
+          value={form.title}
+          onChange={(title) =>
+            patch({ title, ...(isNew && { slug: generateSlug(title) }) })
+          }
+          placeholder="My First Post"
+        />
+        <TextField
+          label="Slug"
+          required
+          value={form.slug}
+          onChange={(slug) => patch({ slug })}
+          placeholder="my-first-post"
+        />
+      </div>
+      <TextField
+        label="Excerpt"
+        value={form.excerpt}
+        onChange={(excerpt) => patch({ excerpt })}
+        placeholder="A short summary of the post"
       />
-    </Card>
+      <TextField
+        label="Body"
+        required
+        hint="markdown"
+        rows={9}
+        value={form.body}
+        onChange={(body) => patch({ body })}
+        placeholder="Write your post content in Markdown..."
+      />
+      <TextField
+        label="Tags (comma-separated)"
+        value={form.tags}
+        onChange={(tags) => patch({ tags })}
+        placeholder="nextjs, react, webdev"
+      />
+      <div className="flex items-center gap-2">
+        <Button
+          size="lg"
+          variant={form.published ? "default" : "outline"}
+          onClick={() => patch({ published: !form.published })}
+          type="button"
+        >
+          {form.published ? (
+            <Eye className="h-4 w-4" />
+          ) : (
+            <EyeOff className="h-4 w-4" />
+          )}
+          {form.published ? "Published" : "Draft"}
+        </Button>
+      </div>
+      <FormActions
+        onSave={onSave}
+        onCancel={onCancel}
+        isPending={isPending}
+        isEditing={!isNew}
+      />
+    </AdminFormCard>
   );
 }

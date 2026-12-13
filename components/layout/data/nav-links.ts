@@ -1,13 +1,8 @@
 /**
  * Single source of truth for route → human-readable label mappings.
  *
- * Used by:
- *   - `components/layout/breadcrumbs.tsx`  (breadcrumb trail)
- *   - Any future nav "More" dropdown that needs display labels
- *
- * Keys are the raw URL segment (no leading slash).
- * The empty-string key "" maps to the root breadcrumb "~" and is only
- * relevant to breadcrumbs — nav components don't need it.
+ * Keys are the raw URL segment (no leading slash). The empty-string key ""
+ * maps to the root breadcrumb "~".
  */
 export const routeLabels: Record<string, string> = {
   "": "~",
@@ -18,7 +13,7 @@ export const routeLabels: Record<string, string> = {
   contact: "contact",
   admin: "admin",
   "leave-a-note": "leave a note",
-  labs: "labs",
+  quests: "quests",
 };
 
 export const navLinks = [
@@ -29,9 +24,8 @@ export const navLinks = [
 
 export const imageCards = [
   {
-    href: "/labs",
-    label: "Labs",
+    href: "/quests",
+    label: "Quests",
     description: "Beyond coding",
-    image: "/profile.jpg",
   },
 ];

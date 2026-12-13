@@ -1,0 +1,1 @@
+ALTER TABLE `work_experience` DROP COLUMN `company_logo`;

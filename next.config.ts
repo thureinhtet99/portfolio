@@ -13,19 +13,13 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "res.cloudinary.com",
       },
-    ],
-  },
-  webpack: (config) => {
-    config.module.rules.push({
-      test: /\.pdf$/,
-      use: {
-        loader: "file-loader",
-        options: {
-          name: "[path][name].[ext]",
-        },
+      // TODO: delete
+      {
+        protocol: "https",
+        hostname: "media.wired.com",
+        pathname: "/photos/**",
       },
-    });
-    return config;
+    ],
   },
   turbopack: {
     // ...

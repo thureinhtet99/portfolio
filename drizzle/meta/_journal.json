@@ -50,6 +50,55 @@
       "when": 1785689399212,
       "tag": "0006_amazing_miracleman",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1793348705421,
+      "tag": "0007_previous_marvel_apes",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1793523891891,
+      "tag": "0008_remove_project_objectives",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797151801784,
+      "tag": "0009_remove_company_logo",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797165468211,
+      "tag": "0010_add_quests",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1797167580723,
+      "tag": "0011_add_quest_video",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1797169352781,
+      "tag": "0012_remove_quest_category_credential",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1797169719239,
+      "tag": "0013_remove_quest_stats",
+      "breakpoints": true
     }
   ]
 }

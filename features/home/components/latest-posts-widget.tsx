@@ -1,10 +1,10 @@
-import { PostType } from "@/types/index.type";
+import { PostSummaryType } from "@/types/index.type";
 import { format } from "date-fns";
 import Link from "next/link";
 import { ViewTransition } from "react";
 import { FaRegFileAlt } from "react-icons/fa";
 
-export function LatestPostsWidget({ posts }: { posts: PostType[] }) {
+export function LatestPostsWidget({ posts }: { posts: PostSummaryType[] }) {
   const visible = posts.slice(0, 4);
 
   return (

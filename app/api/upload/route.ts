@@ -1,70 +1,71 @@
-import { UnauthorizedError, requireAdminSession } from "@/lib/require-admin";
-import { v2 as cloudinary } from "cloudinary";
-import { NextRequest, NextResponse } from "next/server";
+import { cloudinary } from "@/lib/cloudinary";
+import { adminRoute } from "@/lib/api/handler";
+import { HttpError, ok } from "@/lib/api/response";
+import type { UploadApiOptions, UploadApiResponse } from "cloudinary";
+import * as z from "zod";
 
-cloudinary.config({
-  cloud_name: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY,
-  api_secret: process.env.NEXT_PUBLIC_CLOUDINARY_API_SECRET,
-});
-
-/**
- * Cloudinary folder paths used by the upload endpoint. Grouped here so a
- * future folder rename doesn't require hunting through the request handler.
- */
-const CLOUDINARY_FOLDERS = {
-  images: "my-portfolio/images",
-  resumes: "my-portfolio/resumes",
+// Folder paths and limits per upload kind, kept together so a rename or a new
+// kind is one edit. Limits match the hints shown in the admin forms.
+const UPLOAD_KINDS = {
+  image: {
+    folder: "my-portfolio/images",
+    resourceType: "image",
+    formats: ["jpg", "png", "jpeg", "webp"],
+    mimeTypes: ["image/jpeg", "image/png", "image/webp"],
+    maxBytes: 10 * 1024 * 1024,
+  },
+  pdf: {
+    folder: "my-portfolio/resumes",
+    resourceType: "raw",
+    formats: ["pdf"],
+    mimeTypes: ["application/pdf"],
+    maxBytes: 5 * 1024 * 1024,
+  },
 } as const;
 
-export async function POST(req: NextRequest) {
-  try {
-    await requireAdminSession(req);
-    const formData = await req.formData();
-    const file = formData.get("file") as File;
-    const type = formData.get("type") as string; // 'image' or 'pdf'
+const kindSchema = z.enum(["image", "pdf"], {
+  message: "Upload type must be image or pdf",
+});
 
-    if (!file) {
-      return NextResponse.json({ error: "No file provided" }, { status: 400 });
-    }
+function uploadBuffer(
+  buffer: Buffer,
+  options: UploadApiOptions,
+): Promise<UploadApiResponse> {
+  return new Promise((resolve, reject) => {
+    cloudinary.uploader
+      .upload_stream(options, (error, result) =>
+        error || !result
+          ? reject(error ?? new Error("Upload returned no result"))
+          : resolve(result),
+      )
+      .end(buffer);
+  });
+}
 
-    // Convert file to base64
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-    const base64 = buffer.toString("base64");
-    const dataURI = `data:${file.type};base64,${base64}`;
+export const POST = adminRoute("Failed to upload file", async (req) => {
+  const formData = await req.formData();
+  const file = formData.get("file");
+  const kind = UPLOAD_KINDS[kindSchema.parse(formData.get("type") ?? "image")];
 
-    // Upload to Cloudinary
-    const uploadOptions: {
-      folder: string;
-      resource_type: "raw" | "image";
-      allowed_formats: string[];
-    } = {
-      folder:
-        type === "pdf" ? CLOUDINARY_FOLDERS.resumes : CLOUDINARY_FOLDERS.images,
-      resource_type: type === "pdf" ? "raw" : "image",
-      allowed_formats:
-        type === "pdf" ? ["pdf"] : ["jpg", "png", "jpeg", "webp"],
-    };
-
-    const result = await cloudinary.uploader.upload(dataURI, uploadOptions);
-
-    return NextResponse.json({
-      success: true,
-      url: result.secure_url,
-      publicId: result.public_id,
-    });
-  } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return NextResponse.json(
-        { success: false, error: "Unauthorized" },
-        { status: 401 },
-      );
-    }
-    console.error("Upload error:", error);
-    return NextResponse.json(
-      { error: "Failed to upload file" },
-      { status: 500 },
+  if (!(file instanceof File)) throw new HttpError(400, "No file provided");
+  if (!(kind.mimeTypes as readonly string[]).includes(file.type)) {
+    throw new HttpError(
+      400,
+      `Unsupported file type: ${file.type || "unknown"}`,
     );
   }
-}
+  if (file.size > kind.maxBytes) {
+    throw new HttpError(
+      413,
+      `File must be smaller than ${kind.maxBytes / 1024 / 1024}MB`,
+    );
+  }
+
+  const result = await uploadBuffer(Buffer.from(await file.arrayBuffer()), {
+    folder: kind.folder,
+    resource_type: kind.resourceType,
+    allowed_formats: [...kind.formats],
+  });
+
+  return ok({ url: result.secure_url, publicId: result.public_id });
+});

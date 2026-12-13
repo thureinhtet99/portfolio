@@ -82,7 +82,7 @@ export function GitHubActivityWidget({ commits, languages }: Props) {
                   {commit.messageHeadline}
                 </Link>
               </div>
-              <div className="flex items-center">
+              <div className="flex items-center gap-2">
                 {commit.additions > 0 && (
                   <span className="text-green-400"> +{commit.additions}</span>
                 )}

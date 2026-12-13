@@ -1,61 +1,36 @@
-import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
-
-import { db } from "@/db/client";
-import { setting } from "@/db/schema";
+import { publicRoute } from "@/lib/api/handler";
+import { HttpError } from "@/lib/api/response";
+import { getSettings } from "@/lib/settings";
+import { SETTINGS_KEYS } from "@/lib/settings-keys";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  try {
-    const [resumeSetting] = await db
-      .select()
-      .from(setting)
-      .where(eq(setting.key, "resume"))
-      .limit(1)
-      .all();
+// GET - the resume PDF, proxied so the visitor sees our URL, not Cloudinary's
+export const GET = publicRoute("Failed to open resume", async () => {
+  const resumeUrl = (await getSettings())[SETTINGS_KEYS.RESUME];
+  if (!resumeUrl) throw new HttpError(404, "Resume not configured");
 
-    if (!resumeSetting?.value) {
-      return NextResponse.json(
-        { success: false, error: "Resume not configured" },
-        { status: 404 },
-      );
-    }
-
-    const upstreamResponse = await fetch(resumeSetting.value, {
-      cache: "no-store",
-    });
-
-    if (!upstreamResponse.ok) {
-      return NextResponse.json(
-        { success: false, error: "Unable to load resume" },
-        { status: 502 },
-      );
-    }
-
-    const contentType = upstreamResponse.headers.get("content-type");
-    const arrayBuffer = await upstreamResponse.arrayBuffer();
-    const fileNameFromUrl =
-      resumeSetting.value.split("/").pop()?.split("?")[0] || "resume.pdf";
-    const filename = fileNameFromUrl.endsWith(".pdf")
-      ? fileNameFromUrl
-      : `${fileNameFromUrl}.pdf`;
-
-    return new NextResponse(arrayBuffer, {
-      headers: {
-        "Content-Type": contentType?.includes("pdf")
-          ? contentType
-          : "application/pdf",
-        "Content-Disposition": `inline; filename="${filename}"`,
-        "Cache-Control": "public, max-age=300, s-maxage=300",
-      },
-    });
-  } catch (error) {
-    console.error("Resume proxy error:", error);
-
-    return NextResponse.json(
-      { success: false, error: "Failed to open resume" },
-      { status: 500 },
-    );
+  const upstream = await fetch(resumeUrl, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!upstream.ok || !upstream.body) {
+    throw new HttpError(502, "Unable to load resume");
   }
-}
+
+  const nameFromUrl = resumeUrl.split("/").pop()?.split("?")[0] || "resume.pdf";
+  const filename = nameFromUrl.endsWith(".pdf")
+    ? nameFromUrl
+    : `${nameFromUrl}.pdf`;
+  const contentType = upstream.headers.get("content-type");
+
+  return new Response(upstream.body, {
+    headers: {
+      "Content-Type": contentType?.includes("pdf")
+        ? contentType
+        : "application/pdf",
+      "Content-Disposition": `inline; filename="${filename}"`,
+      "Cache-Control": "public, max-age=300, s-maxage=300",
+    },
+  });
+});

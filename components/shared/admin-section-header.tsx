@@ -9,7 +9,7 @@ type AdminSectionHeaderProps = {
   addLabel?: string;
 };
 
-export default function AdminSectionHeader({
+export function AdminSectionHeader({
   title,
   count,
   onAdd,

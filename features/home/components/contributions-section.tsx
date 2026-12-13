@@ -2,20 +2,25 @@ import {
   GitHubContributions,
   GitHubContributionsFallback,
 } from "@/components/ui/github-contributions";
+import { getSettings } from "@/lib/settings";
 import { getCachedContributions } from "@/lib/get-cached-contributions";
+import { getGithubUsername } from "@/lib/utils";
 import { Suspense } from "react";
 
-const GITHUB_USERNAME = "thureinhtet99";
-const GITHUB_PROFILE_URL = "https://github.com/thureinhtet99";
+export async function ContributionsSection() {
+  const { githubUrl } = await getSettings();
 
-export function ContributionsSection() {
-  const contributions = getCachedContributions(GITHUB_USERNAME);
+  const username = getGithubUsername(githubUrl);
+
+  if (!githubUrl || !username) return null;
+
+  const contributions = getCachedContributions(username);
 
   return (
     <Suspense fallback={<GitHubContributionsFallback />}>
       <GitHubContributions
         contributions={contributions}
-        githubProfileUrl={GITHUB_PROFILE_URL}
+        githubProfileUrl={githubUrl}
       />
     </Suspense>
   );

@@ -26,7 +26,6 @@ function buildTimescaleEntries(
   timelines: TimelineType[],
   currentYear: number,
 ): TimescaleEntry[] {
-  // Parse real year strings; drop anything that isn't a 4-digit-ish number.
   const validYears: number[] = [];
   for (const t of timelines) {
     const n = Number(t.year);
@@ -98,12 +97,7 @@ export default function TimelineView({
     <div className="py-16 sm:py-20">
       <div className="mx-auto max-w-5xl space-y-16 px-6">
         <header className="space-y-2">
-          <div className="flex items-center gap-2">
-            <h1 className="section-heading">Timeline</h1>
-            <span className="text-xs hidden sm:inline">
-              (Scroll horizontally on desktop to move through the years)
-            </span>
-          </div>
+          <h1 className="section-heading">Timeline</h1>
           <p className="text-sm max-w-prose text-muted-foreground">
             Notable moments
           </p>

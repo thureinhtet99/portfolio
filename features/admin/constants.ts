@@ -1,18 +1,3 @@
-export const SETTINGS_KEYS = {
-  PROFILE_IMAGE: "profileImage",
-  RESUME: "resume",
-  RESIDENCE: "residence",
-  AVAILABLE: "available",
-  GITHUB_URL: "githubUrl",
-  FACEBOOK_URL: "facebookUrl",
-  LINKEDIN_URL: "linkedinUrl",
-  EMAIL_URL: "emailUrl",
-  ABOUT_ME: "aboutMe",
-  INTRO: "intro",
-  ROLES: "roles",
-  SITE_VIEWS: "siteViews",
-} as const;
-
 export const DEMO_CREDENTIAL_ROLES = {
   USER: "user",
   ADMIN: "admin",

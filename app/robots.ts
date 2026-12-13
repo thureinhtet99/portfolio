@@ -1,3 +1,4 @@
+import { getSiteUrl } from "@/lib/base-url";
 import { MetadataRoute } from "next";
 
 export default function robots(): MetadataRoute.Robots {
@@ -9,6 +10,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ["/admin", "/api/"],
       },
     ],
-    sitemap: `${process.env.NEXT_PUBLIC_BASE_URL || "https://thureinhtet.dev"}/sitemap.xml`,
+    sitemap: `${getSiteUrl()}/sitemap.xml`,
   };
 }

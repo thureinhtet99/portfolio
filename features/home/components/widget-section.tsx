@@ -1,5 +1,6 @@
-import { getSettings } from "@/features/admin/services/settings.service";
-import { getPublishedPosts } from "@/features/posts/services/post.service";
+import { getSettings } from "@/lib/settings";
+import { PostSummaryType } from "@/types/index.type";
+import { getGithubUsername } from "@/lib/utils";
 import { unstable_cache } from "next/cache";
 import {
   GitHubActivityWidget,
@@ -44,27 +45,13 @@ const getKatibCommits = unstable_cache(
   { revalidate: 900 },
 );
 
-export async function WidgetSection() {
-  const [settings, allPosts] = await Promise.all([
-    getSettings(),
-    getPublishedPosts(),
-  ]);
-
-  const githubUrl = settings.githubUrl || null;
-  const username = githubUrl?.split("/").pop() || "";
-
-  const latestPosts = allPosts.slice(0, 4).map((p) => ({
-    ...p,
-    tags: p.tags
-      ? (() => {
-          try {
-            return JSON.parse(p.tags);
-          } catch {
-            return p.tags.split(",").map((s: string) => s.trim());
-          }
-        })()
-      : [],
-  }));
+export async function WidgetSection({
+  latestPosts,
+}: {
+  latestPosts: PostSummaryType[];
+}) {
+  const settings = await getSettings();
+  const username = getGithubUsername(settings.githubUrl);
 
   const katibCommits = username
     ? await getKatibCommits(username, 5)

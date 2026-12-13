@@ -1,54 +1,66 @@
 import { db } from "@/db/client";
 import { project } from "@/db/schema";
-import { asc } from "drizzle-orm";
+import { CACHE_TAGS, CONTENT_REVALIDATE_SECONDS } from "@/lib/cache-tags";
+import { asc, eq } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 
-function safeParseJson(value: string | null): unknown[] | undefined {
-  if (!value) return undefined;
-  try {
-    return JSON.parse(value);
-  } catch {
-    return value.split(",").map((s) => s.trim());
-  }
-}
-
-function formatProject(p: (typeof project.$inferSelect)[]) {
-  return p.map((proj) => ({
-    id: proj.id,
-    slug: proj.slug,
-    title: proj.title,
-    summary: proj.summary ?? undefined,
-    startDate: proj.startDate ?? undefined,
-    description: proj.description ?? undefined,
-    image: proj.image ?? undefined,
-    technologies: safeParseJson(proj.technologies) as string[] | undefined,
-    githubUrl: proj.githubUrl ?? undefined,
-    liveUrl: proj.liveUrl ?? undefined,
-    objectives: safeParseJson(proj.objectives) as string[] | undefined,
-    collaborators: safeParseJson(proj.collaborators) as string[] | undefined,
-    demoCredentials: safeParseJson(proj.demoCredentials) as
-      { role: string; email: string; password: string }[] | undefined,
-    featured: proj.featured,
-    order: proj.order,
-    createdAt: proj.createdAt,
-    updatedAt: proj.updatedAt,
-  }));
+export function toProject(p: typeof project.$inferSelect) {
+  return {
+    id: p.id,
+    slug: p.slug,
+    title: p.title,
+    summary: p.summary ?? undefined,
+    startDate: p.startDate ?? undefined,
+    description: p.description ?? undefined,
+    image: p.image ?? undefined,
+    technologies: p.technologies ?? undefined,
+    githubUrl: p.githubUrl ?? undefined,
+    liveUrl: p.liveUrl ?? undefined,
+    collaborators: p.collaborators ?? undefined,
+    demoCredentials: p.demoCredentials ?? undefined,
+    featured: p.featured,
+    order: p.order,
+    createdAt: p.createdAt,
+    updatedAt: p.updatedAt,
+  };
 }
 
 export const getProjects = unstable_cache(
   async (options?: { featured?: boolean }) => {
-    const allProjects = await db
+    const rows = await db
       .select()
       .from(project)
-      .orderBy(asc(project.order))
-      .all();
+      .where(options?.featured ? eq(project.featured, true) : undefined)
+      .orderBy(asc(project.order));
 
-    const filtered = options?.featured
-      ? allProjects.filter((p) => p.featured)
-      : allProjects;
-
-    return formatProject(filtered);
+    return rows.map(toProject);
   },
   ["projects"],
-  { revalidate: 600 },
+  { revalidate: CONTENT_REVALIDATE_SECONDS, tags: [CACHE_TAGS.projects] },
+);
+
+export const getProjectBySlug = unstable_cache(
+  async (slug: string) => {
+    const [row] = await db
+      .select()
+      .from(project)
+      .where(eq(project.slug, slug))
+      .limit(1);
+
+    return row ? toProject(row) : null;
+  },
+  ["project-by-slug"],
+  { revalidate: CONTENT_REVALIDATE_SECONDS, tags: [CACHE_TAGS.projects] },
+);
+
+/** Slugs for `generateStaticParams` and the sitemap. */
+export const getProjectSlugs = unstable_cache(
+  async () => {
+    return db
+      .select({ slug: project.slug, updatedAt: project.updatedAt })
+      .from(project)
+      .orderBy(asc(project.order));
+  },
+  ["project-slugs"],
+  { revalidate: CONTENT_REVALIDATE_SECONDS, tags: [CACHE_TAGS.projects] },
 );

@@ -1,0 +1,1 @@
+ALTER TABLE `quest` ADD `video` text;

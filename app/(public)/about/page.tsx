@@ -1,5 +1,5 @@
 import { AboutView } from "@/features/about/components/about-view";
-import { getSettings } from "@/features/admin/services/settings.service";
+import { getSettings } from "@/lib/settings";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {

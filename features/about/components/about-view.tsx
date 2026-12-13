@@ -1,5 +1,5 @@
-import profileImg from "@/public/profile.jpg";
-import Image, { StaticImageData } from "next/image";
+import { UserRound } from "lucide-react";
+import Image from "next/image";
 import ReactMarkdown from "react-markdown";
 
 export function AboutView({
@@ -7,10 +7,9 @@ export function AboutView({
   profileImage,
 }: {
   aboutMe: string;
-  profileImage: StaticImageData | string | null;
+  /** Set in /admin → Settings; null shows a placeholder. */
+  profileImage: string | null;
 }) {
-  const imgSrc = profileImage || profileImg;
-
   return (
     <div className="page-shell">
       {/* About */}
@@ -21,14 +20,23 @@ export function AboutView({
           <div className="flex flex-col gap-8 md:flex-row">
             {/* Portrait */}
             <div className="relative h-64 w-full overflow-hidden rounded-sm md:h-100 md:w-80 shrink-0 self-start">
-              <Image
-                src={imgSrc}
-                alt="Thu Rein Htet"
-                fill
-                sizes="(max-width: 768px) 336px, 320px"
-                className="object-cover"
-                priority
-              />
+              {profileImage ? (
+                <Image
+                  src={profileImage}
+                  alt="Thu Rein Htet"
+                  fill
+                  sizes="(max-width: 768px) 336px, 320px"
+                  className="object-cover"
+                  priority
+                />
+              ) : (
+                <div
+                  aria-hidden="true"
+                  className="flex size-full items-center justify-center border border-muted-foreground/20 bg-muted-foreground/5 text-muted-foreground/50"
+                >
+                  <UserRound className="size-16" strokeWidth={1.25} />
+                </div>
+              )}
             </div>
 
             {/* Bio */}

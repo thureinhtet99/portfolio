@@ -4,18 +4,19 @@ import fs from "fs";
 import path from "path";
 import * as schema from "./schema";
 
-export function createSqliteDb() {
+export function resolveSqlitePath() {
   const rawPath = process.env.SQLITE_DB_PATH || "./local.db";
 
-  const dbPath = path.isAbsolute(rawPath)
+  return path.isAbsolute(rawPath)
     ? rawPath
-    : path.join(process.cwd(), rawPath);
+    : path.join(/*turbopackIgnore: true*/ process.cwd(), rawPath);
+}
 
-  // Ensure directory exists
+export function createSqliteDb() {
+  const dbPath = resolveSqlitePath();
+
   const dir = path.dirname(dbPath);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 
   const sqlite = new Database(dbPath);
   return drizzle(sqlite, { schema });

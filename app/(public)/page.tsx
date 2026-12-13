@@ -1,12 +1,14 @@
-import {
-  getSettings,
-  incrementSiteViews,
-} from "@/features/admin/services/settings.service";
+import { CustomLoading } from "@/components/shared/custom-loading";
+import { getSettings, incrementSiteViews } from "@/lib/settings";
 import { ContributionsSection } from "@/features/home/components/contributions-section";
 import { HomeView } from "@/features/home/components/home-view";
 import { WidgetSection } from "@/features/home/components/widget-section";
 import { getResidenceCoordinates } from "@/features/home/services/location.service";
+import { parseCoordinates } from "@/lib/coordinates";
+import { getPostSummaries } from "@/features/posts/services/post.service";
+import { ProjectShowcaseCard } from "@/features/projects/components/project-showcase-card";
 import { getProjects } from "@/features/projects/services/project.service";
+import { WorkExperienceWithRail } from "@/features/timeline/components/work-experience-with-rail";
 import { getWorkExperiences } from "@/features/timeline/services/work-experience.service";
 import { Suspense } from "react";
 
@@ -21,50 +23,61 @@ export default async function Home() {
 
   const residence = settings.residence || "Myanmar";
   const available = settings.available === "true";
-  const aboutMe = settings.aboutMe || "";
   const intro = settings.intro || "";
-  const profileImage = settings.profileImage || null;
   const resume = settings.resume || null;
-  const bookingUrl = settings.bookingUrl || null;
   const githubUrl = settings.githubUrl || null;
   const linkedinUrl = settings.linkedinUrl || null;
-  const facebookUrl = settings.facebookUrl || null;
 
-  const [featuredProjects, experiences, location] = await Promise.all([
-    getProjects({ featured: true }),
-    getWorkExperiences(),
-    getResidenceCoordinates(residence),
-  ]);
+  // Coordinates set in /admin win; otherwise the residence is looked up.
+  const configuredLocation = parseCoordinates(
+    settings.residenceLat,
+    settings.residenceLng,
+  );
+
+  const [featuredProjects, experiences, latestPosts, location] =
+    await Promise.all([
+      getProjects({ featured: true }),
+      getWorkExperiences(),
+      getPostSummaries(),
+      configuredLocation ?? getResidenceCoordinates(residence),
+    ]);
 
   return (
     <HomeView
-      experiences={experiences}
       residence={residence}
       lat={location.lat}
       lng={location.lng}
       available={available}
-      aboutMe={aboutMe}
       intro={intro}
-      featuredProjects={featuredProjects}
-      profileImage={profileImage}
       resume={resume}
-      bookingUrl={bookingUrl}
-      socialLinks={{
-        github: githubUrl,
-        linkedin: linkedinUrl,
-        facebook: facebookUrl,
-      }}
+      socialLinks={{ github: githubUrl, linkedin: linkedinUrl }}
+      projects={
+        featuredProjects.length > 0
+          ? featuredProjects.map((project) => (
+              <ProjectShowcaseCard
+                key={project.id}
+                project={project}
+                className="w-full sm:max-w-120"
+                sizes="(max-width: 640px) 100vw, 480px"
+              />
+            ))
+          : null
+      }
+      experience={
+        experiences.length > 0 ? (
+          <WorkExperienceWithRail experiences={experiences} />
+        ) : null
+      }
       contributionsSection={<ContributionsSection />}
     >
       <Suspense
         fallback={
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-            <div className="h-48 rounded-md border border-muted-foreground/20 bg-muted/30 animate-pulse" />
-            <div className="h-48 rounded-md border border-muted-foreground/20 bg-muted/30 animate-pulse" />
+          <div className="flex min-h-50 items-center justify-center">
+            <CustomLoading />
           </div>
         }
       >
-        <WidgetSection />
+        <WidgetSection latestPosts={latestPosts.slice(0, 4)} />
       </Suspense>
     </HomeView>
   );
