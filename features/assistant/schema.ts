@@ -52,9 +52,13 @@ export const fitCheckRequestSchema = z.object({
     .max(INPUT_LIMITS.maxJobDescriptionChars, "Job description is too long"),
 });
 
-// Input of the single tool the model may call.
+// Inputs of the tools the model may call. Model output is untrusted too.
 export const unansweredToolInputSchema = z.object({
   question: z.string().trim().min(1).max(1000),
+});
+
+export const citeToolInputSchema = z.object({
+  ids: z.array(z.string().trim().min(1).max(200)).max(20),
 });
 
 export type ChatMessage = z.infer<typeof chatMessageSchema>;

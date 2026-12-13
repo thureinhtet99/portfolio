@@ -1,16 +1,18 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
-import { ArrowUp, RotateCcw, Square } from "lucide-react";
+import { ArrowDown, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { INPUT_LIMITS, OWNER_NAME } from "../constants";
-import type { UiMessage, useAssistantChat } from "../hooks/use-assistant-chat";
-import { AssistantMarkdown } from "./assistant-markdown";
+import type { useAssistantChat } from "../hooks/use-assistant-chat";
+import { ChatMessage } from "./chat-message";
+import { PromptInput } from "./prompt-input";
 
 type Chat = ReturnType<typeof useAssistantChat>;
+
+// Distance from the bottom (px) within which new text keeps the view pinned.
+const STICK_THRESHOLD = 80;
 
 function getSuggestions(pathname: string): string[] {
   if (pathname.startsWith("/projects/")) {
@@ -25,77 +27,10 @@ function getSuggestions(pathname: string): string[] {
   }
   return [
     `What kind of work does ${OWNER_NAME} do?`,
-    "Which projects best show their skills?",
+    "Which projects best show his skills?",
     "Are they available for work?",
-    "What is their experience with React and Next.js?",
+    "What is his experience with React and Next.js?",
   ];
-}
-
-const sourceClass =
-  "border border-muted-foreground/20 px-2 py-0.5 text-xs transition-colors hover:bg-primary hover:text-background focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
-
-function MessageView({
-  message,
-  isPending,
-  onNavigate,
-}: {
-  message: UiMessage;
-  isPending: boolean;
-  onNavigate: () => void;
-}) {
-  if (message.role === "user") {
-    return (
-      <div className="flex gap-2">
-        <span aria-hidden="true" className="text-primary">
-          $
-        </span>
-        <span className="sr-only">You: </span>
-        <p className="min-w-0 flex-1 whitespace-pre-wrap break-words">
-          {message.content}
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex gap-2">
-      <span aria-hidden="true" className="text-muted-foreground">
-        &gt;
-      </span>
-      <span className="sr-only">Assistant: </span>
-      <div className="min-w-0 flex-1 space-y-2">
-        {message.content ? (
-          <AssistantMarkdown onNavigate={onNavigate}>
-            {message.content}
-          </AssistantMarkdown>
-        ) : isPending && !message.error ? (
-          <p className="text-muted-foreground">thinking...</p>
-        ) : null}
-
-        {message.error && (
-          <p role="alert" className="text-sm text-destructive">
-            {message.error.message}
-          </p>
-        )}
-
-        {message.sources.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-muted-foreground">Sources:</span>
-            {message.sources.map((source) => (
-              <Link
-                key={source.id}
-                href={source.url}
-                onClick={onNavigate}
-                className={sourceClass}
-              >
-                {source.title}
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
 }
 
 export function AssistantPanel({
@@ -109,144 +44,152 @@ export function AssistantPanel({
   inputRef: RefObject<HTMLTextAreaElement | null>;
   onNavigate: () => void;
 }) {
-  const { messages, isStreaming, send, stop, reset } = chat;
+  const { messages, isStreaming, send, stop } = chat;
   const [draft, setDraft] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
+  const [isAtBottom, setIsAtBottom] = useState(true);
+  // Read in the effect below without making scroll position a dependency.
+  const stickRef = useRef(true);
 
-  useEffect(() => {
+  const scrollToBottom = (behavior: ScrollBehavior = "auto") => {
     const list = listRef.current;
-    if (!list) return;
-    const nearBottom =
-      list.scrollHeight - list.scrollTop - list.clientHeight < 120;
-    if (nearBottom) list.scrollTop = list.scrollHeight;
+    if (list) list.scrollTo({ top: list.scrollHeight, behavior });
+  };
+
+  // Follow streaming text only while the visitor is at the bottom, so
+  // scrolling up to reread is never fought.
+  useEffect(() => {
+    // The empty state (intro + suggestions) reads from the top.
+    if (messages.length > 0 && stickRef.current) scrollToBottom();
   }, [messages]);
 
+  const handleScroll = () => {
+    const list = listRef.current;
+    if (!list) return;
+    const atBottom =
+      list.scrollHeight - list.scrollTop - list.clientHeight < STICK_THRESHOLD;
+    stickRef.current = atBottom;
+    setIsAtBottom(atBottom);
+  };
+
+  const ask = (text: string) => {
+    stickRef.current = true;
+    void send(text);
+  };
+
   const submit = () => {
-    if (!draft.trim() || isStreaming) return;
-    void send(draft);
+    ask(draft);
     setDraft("");
   };
 
   const lastId = messages.at(-1)?.id;
+  const isEmpty = messages.length === 0;
+  const nearLimit = draft.length > INPUT_LIMITS.maxMessageChars * 0.8;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div
-        ref={listRef}
-        role="log"
-        aria-live="polite"
-        aria-busy={isStreaming}
-        aria-label="Conversation"
-        className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 text-sm"
-      >
-        {messages.length === 0 ? (
-          <div className="space-y-3">
-            <p className="text-muted-foreground">
-              Ask about {OWNER_NAME}&apos;s projects, experience and writing.
-              Answers link back to the page they came from.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {getSuggestions(pathname).map((suggestion) => (
-                <button
-                  key={suggestion}
-                  type="button"
-                  onClick={() => void send(suggestion)}
-                  className="border border-muted-foreground/20 px-2 py-1 text-left text-xs transition-colors hover:bg-primary hover:text-background focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                >
-                  {suggestion}
-                </button>
-              ))}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div
+          ref={listRef}
+          onScroll={handleScroll}
+          role="log"
+          aria-live="polite"
+          aria-busy={isStreaming}
+          aria-label="Conversation"
+          className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-4 text-sm"
+        >
+          {isEmpty ? (
+            <div className="flex min-h-full flex-col gap-6">
+              <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 text-center">
+                <span className="flex size-10 items-center justify-center rounded-full border border-muted-foreground/20">
+                  <MessageCircle className="size-5" aria-hidden="true" />
+                </span>
+                <div className="space-y-1">
+                  <p className="font-semibold text-foreground">
+                    Ask about {OWNER_NAME}
+                  </p>
+                  <p className="text-muted-foreground/85">
+                    Projects, experience and writing. Answers come from this
+                    site and link back to their pages.
+                  </p>
+                </div>
+              </div>
+
+              <ul aria-label="Suggested questions" className="space-y-2">
+                {getSuggestions(pathname).map((suggestion) => (
+                  <li key={suggestion}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => ask(suggestion)}
+                      className="h-auto w-full justify-start py-2 text-left font-normal whitespace-normal"
+                    >
+                      {suggestion}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
             </div>
-          </div>
-        ) : (
-          messages.map((message) => (
-            <MessageView
-              key={message.id}
-              message={message}
-              isPending={isStreaming && message.id === lastId}
-              onNavigate={onNavigate}
-            />
-          ))
+          ) : (
+            messages.map((message) => (
+              <ChatMessage
+                key={message.id}
+                message={message}
+                isPending={isStreaming && message.id === lastId}
+                onNavigate={onNavigate}
+              />
+            ))
+          )}
+        </div>
+
+        {!isAtBottom && !isEmpty && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => scrollToBottom("smooth")}
+            aria-label="Scroll to latest message"
+            className="absolute bottom-3 left-1/2 size-8 -translate-x-1/2 rounded-full p-0"
+          >
+            <ArrowDown className="size-4" aria-hidden="true" />
+          </Button>
         )}
       </div>
 
-      <div className="space-y-2 border-t border-muted-foreground/20 p-3">
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            submit();
-          }}
-          className="flex items-end gap-2"
-        >
-          <label htmlFor="assistant-input" className="sr-only">
-            Your question
-          </label>
-          <Textarea
-            id="assistant-input"
-            ref={inputRef}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (
-                event.key === "Enter" &&
-                !event.shiftKey &&
-                !event.nativeEvent.isComposing
-              ) {
-                event.preventDefault();
-                submit();
-              }
-            }}
-            maxLength={INPUT_LIMITS.maxMessageChars}
-            rows={2}
-            placeholder="Ask a question..."
-            className="max-h-32 min-h-0 resize-none"
-          />
-          {isStreaming ? (
-            <Button
-              type="button"
-              size="icon"
-              variant="outline"
-              onClick={stop}
-              aria-label="Stop generating"
-            >
-              <Square className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          ) : (
-            <Button
-              type="submit"
-              size="icon"
-              disabled={!draft.trim()}
-              aria-label="Send message"
-            >
-              <ArrowUp className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          )}
-        </form>
+      <div className="space-y-2 p-3 pt-0">
+        <PromptInput
+          id="assistant-input"
+          label="Your question"
+          value={draft}
+          onChange={setDraft}
+          onSubmit={submit}
+          canSubmit={Boolean(draft.trim())}
+          isBusy={isStreaming}
+          onStop={stop}
+          stopLabel="Stop generating"
+          submitLabel="Send message"
+          placeholder="Ask a question..."
+          maxLength={INPUT_LIMITS.maxMessageChars}
+          inputRef={inputRef}
+          textareaClassName="max-h-32"
+          toolbarStart={
+            nearLimit && (
+              <span className="tabular-nums">
+                {draft.length} / {INPUT_LIMITS.maxMessageChars}
+              </span>
+            )
+          }
+        />
 
-        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-          <p>
-            AI assistant, answers can be wrong. Prefer to talk to a person?{" "}
-            <Link
-              href="/contact"
-              onClick={onNavigate}
-              className="underline underline-offset-4 hover:text-primary"
-            >
-              Contact form
-            </Link>
-          </p>
-          {messages.length > 0 && (
-            <button
-              type="button"
-              onClick={reset}
-              className={cn(
-                "flex shrink-0 items-center gap-1 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-              )}
-            >
-              <RotateCcw className="h-3 w-3" aria-hidden="true" />
-              New chat
-            </button>
-          )}
-        </div>
+        <p className="text-center text-xs text-muted-foreground/85">
+          AI assistant answers can be wrong.{" "}
+          <Link
+            href="/contact"
+            onClick={onNavigate}
+            className="underline underline-offset-4 hover:text-primary"
+          >
+            Contact a person
+          </Link>
+        </p>
       </div>
     </div>
   );

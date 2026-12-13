@@ -3,10 +3,10 @@
 // Safe to import from client code (unlike prompt.ts, which stays server-only).
 export const OWNER_NAME = "Thu Rein Htet";
 
-export const ASSISTANT_MODEL = "claude-haiku-5-5" as const;
+export const ASSISTANT_MODEL = "gemini-3.1-flash-lite" as const;
 
 // Cost cap with headroom: thinking tokens count against it, and answers are
-// short, so a worst-case reply stays around a tenth of a cent.
+// short, so a worst-case reply stays around a third of a cent.
 export const MAX_OUTPUT_TOKENS = 2000;
 
 // The fit check returns up to 10 requirements as structured JSON.
@@ -33,14 +33,12 @@ export const DEFAULT_BUDGET_USD = { monthly: 3, daily: 1 } as const;
 
 export const UNANSWERED_RETENTION_DAYS = 30;
 
-// Claude Haiku 5.5 list prices in micro-dollars per token (USD per MTok equals
-// micro-dollars per token). Prompts above 100K tokens are billed at a higher
-// rate. Update these if the published prices change.
+// Gemini 3.1 Flash-Lite paid-tier list prices in micro-dollars per token (USD
+// per MTok equals micro-dollars per token), checked 2026-12-13 at
+// ai.google.dev/gemini-api/docs/pricing. Thinking tokens bill as output. The
+// model has no long-prompt tier, and implicit caching has no write fee.
+// Update these if the published prices change.
 export const PRICING = {
-  input: 0.1,
-  output: 0.5,
-  inputLong: 0.5,
-  outputLong: 2.5,
-  longPromptThreshold: 100_000,
-  cacheWriteMultiplier: 1.25,
+  input: 0.25,
+  output: 1.5,
 } as const;

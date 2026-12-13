@@ -91,8 +91,8 @@ This is the current folder structure:
 │   │       └── labs-view.tsx
 │   │
 │   ├── assistant/
-│   │   ├── components/                      -> launcher, panel, fit-check tab, markdown
-│   │   ├── hooks/                           -> use-assistant-chat.ts, use-fit-check.ts
+│   │   ├── components/                      -> launcher (floating button + popover), panel, chat-message, prompt-input, fit-check tab, markdown
+│   │   ├── hooks/                           -> use-assistant-chat.ts, use-fit-check.ts, use-contain-wheel.ts
 │   │   ├── services/                        -> usage.service.ts (cost, budget, unanswered log)
 │   │   └── constants.ts, schema.ts, types.ts, prompt.ts (server-only)
 │   │
@@ -164,6 +164,7 @@ This is the current folder structure:
 │   ├── use-confirm-delete.ts
 │   ├── use-github-contributors.ts
 │   ├── use-image-upload.ts
+│   ├── use-media-query.ts                        # useMediaQuery — matchMedia via useSyncExternalStore (false on the server)
 │
 ├── config/
 │   └── app-config.ts

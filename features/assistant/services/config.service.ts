@@ -4,6 +4,11 @@ import { SETTINGS_KEYS } from "@/lib/settings-keys";
 import { DEFAULT_BUDGET_USD } from "@/features/assistant/constants";
 import { inArray } from "drizzle-orm";
 
+/** Server-only: the assistant stays hidden and refuses requests without it. */
+export function isAssistantKeyConfigured(): boolean {
+  return Boolean(process.env.GEMINI_API_KEY);
+}
+
 export type AssistantConfig = {
   enabled: boolean;
   dailyUsd: number;

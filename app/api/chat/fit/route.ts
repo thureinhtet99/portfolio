@@ -7,26 +7,23 @@ import {
 import { FIT_JOB_INTRO, FIT_SYSTEM_PROMPT } from "@/features/assistant/prompt";
 import { fitCheckRequestSchema } from "@/features/assistant/schema";
 import { recordUsage } from "@/features/assistant/services/usage.service";
-import type { FitCheckResult, FitMatch } from "@/features/assistant/types";
+import type { FitCheckResult } from "@/features/assistant/types";
 import { getClientIp, isRateLimited } from "@/lib/rate-limit";
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { ThinkingLevel } from "@google/genai";
 import { NextResponse } from "next/server";
 import * as z from "zod/v4";
 import { buildContextDocs } from "../build-context";
 import {
   checkAssistantAccess,
+  createGeminiClient,
   jsonError,
-  toDocumentBlocks,
+  toDocumentParts,
   toVisitorError,
 } from "../shared";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
-
-const isFitMatch = (value: string): value is FitMatch =>
-  value === "strong" || value === "partial" || value === "gap";
 
 export async function POST(req: Request) {
   if (
@@ -66,25 +63,30 @@ export async function POST(req: Request) {
 
   const docs = await buildContextDocs();
 
-  // The SDK turns enums into description text instead of enforcing them, so
-  // the allowed values are described here and re-checked below. A bad value
-  // never reaches the visitor: unknown sources become "no link", unknown
-  // matches are dropped.
+  // Gemini enforces this JSON schema, enums included. The reply is still
+  // parsed with the same schema below, because model output is untrusted.
+  const sourceIds = docs.map((doc) => doc.id);
   const outputSchema = z.object({
     summary: z.string(),
-    requirements: z.array(
-      z.object({
-        requirement: z.string(),
-        match: z.string().describe('One of "strong", "partial" or "gap".'),
-        evidence: z.string(),
-        sourceId: z
-          .string()
-          .describe(
-            `Id of the best supporting document, one of: ${docs.map((doc) => doc.id).join(", ")}. Use "none" for a gap.`,
-          ),
-      }),
-    ),
+    requirements: z
+      .array(
+        z.object({
+          requirement: z.string(),
+          match: z.enum(["strong", "partial", "gap"]),
+          evidence: z.string(),
+          sourceId: z
+            .enum(["none", ...sourceIds])
+            .describe(
+              'Id of the best supporting document, or "none" for a gap.',
+            ),
+        }),
+      )
+      .max(FIT_MAX_REQUIREMENTS),
   });
+
+  // Gemini accepts a subset of JSON Schema that has no `$schema` keyword.
+  const responseJsonSchema = z.toJSONSchema(outputSchema);
+  delete responseJsonSchema.$schema;
 
   // The job description is untrusted: drop anything that could close our tag.
   const jobDescription = parsed.data.jobDescription.replace(
@@ -93,65 +95,55 @@ export async function POST(req: Request) {
   );
 
   try {
-    const client = new Anthropic();
-    const response = await client.messages.parse(
-      {
-        model: ASSISTANT_MODEL,
-        max_tokens: FIT_MAX_OUTPUT_TOKENS,
-        system: FIT_SYSTEM_PROMPT,
-        output_config: {
-          effort: "low",
-          format: zodOutputFormat(outputSchema),
+    const response = await createGeminiClient().models.generateContent({
+      model: ASSISTANT_MODEL,
+      contents: [
+        {
+          role: "user",
+          parts: [
+            ...toDocumentParts(docs),
+            {
+              text: `${FIT_JOB_INTRO}\n<job_description>\n${jobDescription}\n</job_description>`,
+            },
+          ],
         },
-        messages: [
-          {
-            role: "user",
-            content: [
-              // Citations cannot be combined with structured output.
-              ...toDocumentBlocks(docs, { citations: false }),
-              {
-                type: "text",
-                text: `${FIT_JOB_INTRO}\n<job_description>\n${jobDescription}\n</job_description>`,
-              },
-            ],
-          },
-        ],
+      ],
+      config: {
+        systemInstruction: FIT_SYSTEM_PROMPT,
+        maxOutputTokens: FIT_MAX_OUTPUT_TOKENS,
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        responseMimeType: "application/json",
+        responseJsonSchema,
+        abortSignal: req.signal,
       },
-      { signal: req.signal },
-    );
+    });
 
-    await recordUsage(response.usage);
+    await recordUsage(response.usageMetadata);
 
-    if (response.stop_reason === "refusal" || !response.parsed_output) {
+    const output = parseOutput(response.text, outputSchema);
+    if (!output) {
       return jsonError("refused", "I can't analyse that job description.", 422);
     }
 
     const sources = new Map(docs.map((doc) => [doc.id, doc]));
     const result: FitCheckResult = {
-      summary: response.parsed_output.summary,
-      requirements: response.parsed_output.requirements
-        .flatMap(({ requirement, match, evidence, sourceId }) => {
-          const normalized = match.trim().toLowerCase();
-          if (!isFitMatch(normalized)) return [];
-
-          const doc = sources.get(sourceId.trim());
-          return [
-            {
-              requirement,
-              match: normalized,
-              evidence,
-              source: doc
-                ? { id: doc.id, title: doc.title, url: doc.url }
-                : null,
-            },
-          ];
-        })
-        .slice(0, FIT_MAX_REQUIREMENTS),
+      summary: output.summary,
+      requirements: output.requirements.map(
+        ({ requirement, match, evidence, sourceId }) => {
+          const doc = sources.get(sourceId);
+          return {
+            requirement,
+            match,
+            evidence,
+            source: doc ? { id: doc.id, title: doc.title, url: doc.url } : null,
+          };
+        },
+      ),
     };
 
     return NextResponse.json(result);
   } catch (error) {
-    const visitorError = toVisitorError(error);
+    const visitorError = toVisitorError(error, req.signal);
     if (!visitorError) return new Response(null, { status: 499 });
 
     return jsonError(
@@ -159,5 +151,19 @@ export async function POST(req: Request) {
       visitorError.message,
       visitorError.code === "busy" ? 503 : 500,
     );
+  }
+}
+
+/** The model's JSON reply checked against `schema`, or null when it was blocked, cut off or malformed. */
+function parseOutput<S extends z.ZodType>(
+  text: string | undefined,
+  schema: S,
+): z.output<S> | null {
+  if (!text) return null;
+  try {
+    const result = schema.safeParse(JSON.parse(text));
+    return result.success ? result.data : null;
+  } catch {
+    return null;
   }
 }

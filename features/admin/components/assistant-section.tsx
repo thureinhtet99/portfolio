@@ -130,8 +130,8 @@ export default function AssistantSection() {
             <>
               {!data.apiKeyConfigured && (
                 <p className="border border-muted-foreground/20 p-3 text-sm text-muted-foreground">
-                  <code>ANTHROPIC_API_KEY</code> is not set on this server, so
-                  the assistant stays hidden even when switched on.
+                  <code>GEMINI_API_KEY</code> is not set on this server, so the
+                  assistant stays hidden even when switched on.
                 </p>
               )}
 
@@ -199,8 +199,8 @@ export default function AssistantSection() {
                   </p>
                 )}
                 <p className="text-muted-foreground">
-                  Costs are estimates. Also set a spend limit in the Anthropic
-                  Console as the real backstop.
+                  Costs are estimates. Also set a spend cap in Google AI Studio
+                  (Cloud Billing) as the real backstop.
                 </p>
               </div>
 

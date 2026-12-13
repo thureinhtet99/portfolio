@@ -1,14 +1,13 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { RotateCcw } from "lucide-react";
+import { FileText, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { INPUT_LIMITS, OWNER_NAME } from "../constants";
 import type { useFitCheck } from "../hooks/use-fit-check";
 import type { FitMatch } from "../types";
+import { PromptInput } from "./prompt-input";
 
 type FitCheck = ReturnType<typeof useFitCheck>;
 
@@ -39,52 +38,43 @@ export function FitCheckTab({
   const canRun = draft.trim().length >= MIN_LENGTH && !isLoading;
 
   return (
-    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 text-sm">
-      <p className="text-muted-foreground">
+    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 text-sm">
+      <p className="text-muted-foreground/85">
         Paste a job description to see how it lines up with {OWNER_NAME}&apos;s
         work. The result is based only on what is on this site, and gaps are
         shown honestly.
       </p>
 
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (canRun) void run(draft);
-        }}
-        className="space-y-2"
-      >
-        <label htmlFor="fit-input" className="sr-only">
-          Job description
-        </label>
-        <Textarea
-          id="fit-input"
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          maxLength={INPUT_LIMITS.maxJobDescriptionChars}
-          rows={8}
-          placeholder="Paste the job description here..."
-          className="resize-y"
-        />
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs tabular-nums text-muted-foreground">
+      <PromptInput
+        id="fit-input"
+        label="Job description"
+        value={draft}
+        onChange={setDraft}
+        onSubmit={() => void run(draft)}
+        canSubmit={canRun}
+        isBusy={isLoading}
+        onStop={cancel}
+        stopLabel="Cancel analysis"
+        submitLabel="Analyze fit"
+        submitText="Analyze fit"
+        submitOnEnter={false}
+        placeholder="Paste the job description here..."
+        maxLength={INPUT_LIMITS.maxJobDescriptionChars}
+        textareaClassName="min-h-40 max-h-72"
+        toolbarStart={
+          <span className="tabular-nums">
             {draft.length} / {INPUT_LIMITS.maxJobDescriptionChars}
           </span>
-          {isLoading ? (
-            <Button type="button" variant="outline" onClick={cancel}>
-              Cancel
-            </Button>
-          ) : (
-            <Button type="submit" disabled={!canRun}>
-              Analyze fit
-            </Button>
-          )}
-        </div>
-      </form>
+        }
+      />
 
       <div aria-live="polite" aria-busy={isLoading}>
         {isLoading && (
-          <p role="status" className="text-muted-foreground">
-            analyzing...
+          <p
+            role="status"
+            className="text-muted-foreground/85 motion-safe:animate-pulse"
+          >
+            Analyzing&hellip;
           </p>
         )}
 
@@ -102,7 +92,7 @@ export function FitCheckTab({
               {state.result.requirements.map((item, index) => (
                 <li
                   key={`${item.requirement}-${index}`}
-                  className="space-y-1.5 border border-muted-foreground/20 p-3"
+                  className="space-y-1.5 rounded-md border border-muted-foreground/20 p-3"
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant={matchVariant[item.match]}>
@@ -110,14 +100,18 @@ export function FitCheckTab({
                     </Badge>
                     <span className="font-medium">{item.requirement}</span>
                   </div>
-                  <p className="text-muted-foreground">{item.evidence}</p>
+                  <p className="text-muted-foreground/85">{item.evidence}</p>
                   {item.source && (
                     <Link
                       href={item.source.url}
                       onClick={onNavigate}
-                      className="inline-block border border-muted-foreground/20 px-2 py-0.5 text-xs transition-colors hover:bg-primary hover:text-background focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                      className="inline-flex max-w-full items-center gap-1.5 text-xs transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     >
-                      {item.source.title}
+                      <FileText
+                        className="size-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">{item.source.title}</span>
                     </Link>
                   )}
                 </li>

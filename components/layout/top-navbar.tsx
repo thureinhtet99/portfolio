@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { FaCode, FaEnvelope, FaGithub, FaLinkedin } from "react-icons/fa";
 import { MdOutlineTimeline } from "react-icons/md";
 import { imageCards, navLinks, routeLabels } from "./data/nav-links";
@@ -42,14 +42,11 @@ export function TopNavbar({
   githubUrl = "",
   linkedinUrl = "",
   emailUrl = "",
-  assistant,
 }: {
   viewCount?: string;
   githubUrl?: string;
   linkedinUrl?: string;
   emailUrl?: string;
-  /** Optional AI assistant launcher, passed in so this shared layout stays feature-free. */
-  assistant?: ReactNode;
 }) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -212,8 +209,6 @@ export function TopNavbar({
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-
-          {assistant}
 
           {/* Mobile toggle */}
           <button

@@ -1,4 +1,7 @@
-import { getAssistantConfig } from "@/features/assistant/services/config.service";
+import {
+  getAssistantConfig,
+  isAssistantKeyConfigured,
+} from "@/features/assistant/services/config.service";
 import { getUsageSummary } from "@/features/assistant/services/usage.service";
 import { adminRoute } from "@/lib/api/handler";
 import { ok } from "@/lib/api/response";
@@ -15,7 +18,7 @@ export const GET = adminRoute(
     ]);
 
     return ok({
-      apiKeyConfigured: Boolean(process.env.ANTHROPIC_API_KEY),
+      apiKeyConfigured: isAssistantKeyConfigured(),
       config,
       usage,
     });

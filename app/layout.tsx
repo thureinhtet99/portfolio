@@ -1,20 +1,20 @@
 import { Footer } from "@/components/layout/footer";
-import { getAssistantConfig } from "@/features/assistant/services/config.service";
 import { TopNavbar } from "@/components/layout/top-navbar";
 import QueryProvider from "@/components/providers/query-provider";
+import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import {
-  getSettings,
-  getSiteViews,
-} from "@/lib/settings";
-import { getSiteUrl } from "@/lib/base-url";
 import { AssistantLauncher } from "@/features/assistant/components/assistant-launcher";
+import {
+  getAssistantConfig,
+  isAssistantKeyConfigured,
+} from "@/features/assistant/services/config.service";
+import { getSiteUrl } from "@/lib/base-url";
+import { getSettings, getSiteViews } from "@/lib/settings";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata } from "next";
 import { Geist_Mono, JetBrains_Mono } from "next/font/google";
 import { ReactNode, Suspense } from "react";
-import { Toaster } from "sonner";
 import "./globals.css";
 
 const jetbrainsMono = JetBrains_Mono({
@@ -102,7 +102,7 @@ export default async function RootLayout({
   const viewCount = siteViews.toLocaleString();
   // Hidden unless a key is configured and the owner has switched it on.
   const assistantAvailable =
-    Boolean(process.env.ANTHROPIC_API_KEY) && assistantConfig.enabled;
+    isAssistantKeyConfigured() && assistantConfig.enabled;
 
   return (
     <html lang="en">
@@ -123,7 +123,6 @@ export default async function RootLayout({
                 githubUrl={settings.githubUrl || ""}
                 linkedinUrl={settings.linkedinUrl || ""}
                 emailUrl={settings.emailUrl || ""}
-                assistant={assistantAvailable ? <AssistantLauncher /> : null}
               />
               <Suspense>
                 <TooltipProvider>
@@ -131,9 +130,22 @@ export default async function RootLayout({
                 </TooltipProvider>
               </Suspense>
             </div>
-            <Toaster />
+            {/* With the assistant on, toasts stack above its floating button. */}
+            <Toaster
+              {...(assistantAvailable && {
+                offset: { right: 24, bottom: 44 },
+                mobileOffset: { bottom: 76 },
+              })}
+            />
           </main>
           <Footer />
+          {assistantAvailable && (
+            <>
+              {/* Room under the footer so the floating chat button never covers its links. */}
+              <div aria-hidden="true" className="h-16 sm:h-20" />
+              <AssistantLauncher />
+            </>
+          )}
         </QueryProvider>
         <SpeedInsights />
         <Analytics />

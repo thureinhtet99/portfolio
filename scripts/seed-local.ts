@@ -47,7 +47,7 @@ const settings: Record<string, string> = {
   residenceLat: "15.87",
   residenceLng: "100.99",
   available: "true",
-  // AI assistant: on locally so it works as soon as ANTHROPIC_API_KEY is set.
+  // AI assistant: on locally so it works as soon as GEMINI_API_KEY is set.
   chatEnabled: "true",
   chatMonthlyBudgetUsd: "3",
   chatDailyBudgetUsd: "1",

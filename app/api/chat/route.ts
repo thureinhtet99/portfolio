@@ -4,12 +4,15 @@ import {
   RATE_LIMITS,
 } from "@/features/assistant/constants";
 import {
+  CITE_TOOL_NAME,
   DOCUMENTS_INTRO,
   SYSTEM_PROMPT,
   UNANSWERED_TOOL_NAME,
 } from "@/features/assistant/prompt";
 import {
+  type ChatMessage,
   chatRequestSchema,
+  citeToolInputSchema,
   unansweredToolInputSchema,
 } from "@/features/assistant/schema";
 import {
@@ -18,13 +21,26 @@ import {
 } from "@/features/assistant/services/usage.service";
 import type { ChatStreamEvent } from "@/features/assistant/types";
 import { getClientIp, isRateLimited } from "@/lib/rate-limit";
-import Anthropic from "@anthropic-ai/sdk";
+import {
+  type Content,
+  FinishReason,
+  type FunctionCall,
+  FunctionCallingConfigMode,
+  type FunctionDeclaration,
+  type GenerateContentResponseUsageMetadata,
+  ThinkingLevel,
+} from "@google/genai";
 import { NextResponse } from "next/server";
-import { buildContextDocs, findPageDoc } from "./build-context";
+import {
+  type ContextDoc,
+  buildContextDocs,
+  findPageDoc,
+} from "./build-context";
 import {
   checkAssistantAccess,
+  createGeminiClient,
   jsonError,
-  toDocumentBlocks,
+  toDocumentParts,
   toVisitorError,
 } from "./shared";
 
@@ -32,21 +48,76 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const unansweredTool: Anthropic.Tool = {
-  name: UNANSWERED_TOOL_NAME,
-  description:
-    "Record a genuine question about the portfolio owner's work or background that the documents cannot answer, so the owner can add the missing content. Call it once, after replying to the visitor.",
-  input_schema: {
-    type: "object",
-    properties: {
-      question: {
-        type: "string",
-        description: "The visitor's question, restated briefly.",
+const functionDeclarations: FunctionDeclaration[] = [
+  {
+    name: CITE_TOOL_NAME,
+    description:
+      "List the documents the reply was based on, so the visitor can open them. Call it once, after replying to the visitor.",
+    parametersJsonSchema: {
+      type: "object",
+      properties: {
+        ids: {
+          type: "array",
+          items: { type: "string" },
+          description:
+            "Ids of the documents used, from the id attribute of their <document> tag.",
+        },
       },
+      required: ["ids"],
     },
-    required: ["question"],
   },
-};
+  {
+    name: UNANSWERED_TOOL_NAME,
+    description:
+      "Record a genuine question about the portfolio owner's work or background that the documents cannot answer, so the owner can add the missing content. Call it once, after replying to the visitor.",
+    parametersJsonSchema: {
+      type: "object",
+      properties: {
+        question: {
+          type: "string",
+          description: "The visitor's question, restated briefly.",
+        },
+      },
+      required: ["question"],
+    },
+  },
+];
+
+// Finish reasons that mean Gemini blocked the reply rather than completing it.
+const REFUSAL_REASONS = new Set<FinishReason>([
+  FinishReason.SAFETY,
+  FinishReason.PROHIBITED_CONTENT,
+  FinishReason.BLOCKLIST,
+  FinishReason.SPII,
+]);
+
+/**
+ * The documents and the intro go first, in the same turn as the visitor's
+ * first message, so the request prefix stays stable for implicit caching.
+ * The schema guarantees the history starts with a user message.
+ */
+function toContents(
+  docs: ContextDoc[],
+  intro: string,
+  [first, ...rest]: ChatMessage[],
+): Content[] {
+  const toContent = (message: ChatMessage): Content => ({
+    role: message.role === "assistant" ? "model" : "user",
+    parts: [{ text: message.content }],
+  });
+
+  return [
+    {
+      role: "user",
+      parts: [
+        ...toDocumentParts(docs),
+        { text: intro },
+        { text: first.content },
+      ],
+    },
+    ...rest.map(toContent),
+  ];
+}
 
 export async function POST(req: Request) {
   if (
@@ -86,99 +157,111 @@ export async function POST(req: Request) {
 
   const docs = await buildContextDocs();
   const focus = findPageDoc(docs, parsed.data.page);
+  const intro = focus
+    ? `${DOCUMENTS_INTRO}\nThe visitor is currently viewing "${focus.title}" (${focus.url}). If their question is ambiguous, assume it is about this page.`
+    : DOCUMENTS_INTRO;
+  const contents = toContents(docs, intro, parsed.data.messages);
 
-  const documentBlocks = toDocumentBlocks(docs, { citations: true });
-
-  const messages: Anthropic.MessageParam[] = [
-    {
-      role: "user",
-      content: [
-        ...documentBlocks,
-        {
-          type: "text",
-          text: focus
-            ? `${DOCUMENTS_INTRO}\nThe visitor is currently viewing "${focus.title}" (${focus.url}). If their question is ambiguous, assume it is about this page.`
-            : DOCUMENTS_INTRO,
-        },
-      ],
-    },
-    ...parsed.data.messages,
-  ];
+  // Aborted when the visitor disconnects or closes the panel.
+  const abort = new AbortController();
+  const onClientAbort = () => abort.abort();
+  req.signal.addEventListener("abort", onClientAbort, { once: true });
 
   const encoder = new TextEncoder();
-  let stream: ReturnType<Anthropic["messages"]["stream"]> | undefined;
 
   const readable = new ReadableStream<Uint8Array>({
     async start(controller) {
       const send = (event: ChatStreamEvent) =>
         controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
-      const cited = new Set<string>();
+
+      const calls: FunctionCall[] = [];
+      let usage: GenerateContentResponseUsageMetadata | undefined;
+      let finishReason: FinishReason | undefined;
+      let promptBlocked = false;
 
       try {
-        const client = new Anthropic();
-        stream = client.messages.stream(
-          {
-            model: ASSISTANT_MODEL,
-            max_tokens: MAX_OUTPUT_TOKENS,
-            system: SYSTEM_PROMPT,
-            tools: [unansweredTool],
-            tool_choice: { type: "auto" },
-            output_config: { effort: "low" },
-            messages,
+        const stream = await createGeminiClient().models.generateContentStream({
+          model: ASSISTANT_MODEL,
+          contents,
+          config: {
+            systemInstruction: SYSTEM_PROMPT,
+            maxOutputTokens: MAX_OUTPUT_TOKENS,
+            thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+            tools: [{ functionDeclarations }],
+            toolConfig: {
+              functionCallingConfig: { mode: FunctionCallingConfigMode.AUTO },
+            },
+            abortSignal: abort.signal,
           },
-          { signal: req.signal },
-        );
+        });
 
-        for await (const event of stream) {
-          if (event.type !== "content_block_delta") continue;
+        for await (const chunk of stream) {
+          // Each chunk repeats the running totals; the last one is final.
+          if (chunk.usageMetadata) usage = chunk.usageMetadata;
+          if (chunk.promptFeedback?.blockReason) promptBlocked = true;
 
-          if (event.delta.type === "text_delta") {
-            send({ t: "text", v: event.delta.text });
-          } else if (event.delta.type === "citations_delta") {
-            const citation = event.delta.citation;
-            if (!("document_index" in citation)) continue;
+          const candidate = chunk.candidates?.[0];
+          if (candidate?.finishReason) finishReason = candidate.finishReason;
 
-            const doc = docs[citation.document_index];
-            if (doc && !cited.has(doc.id)) {
-              cited.add(doc.id);
-              send({ t: "cite", id: doc.id, title: doc.title, url: doc.url });
-            }
+          for (const part of candidate?.content?.parts ?? []) {
+            if (part.thought) continue;
+            if (part.functionCall) calls.push(part.functionCall);
+            else if (part.text) send({ t: "text", v: part.text });
           }
         }
 
-        const final = await stream.finalMessage();
-        await recordUsage(final.usage);
+        await recordUsage(usage);
 
-        if (final.stop_reason === "refusal") {
+        if (
+          promptBlocked ||
+          (finishReason && REFUSAL_REASONS.has(finishReason))
+        ) {
           send({
             t: "error",
             code: "refused",
             message: "I can't help with that request.",
           });
-        } else {
-          for (const block of final.content) {
-            if (
-              block.type !== "tool_use" ||
-              block.name !== UNANSWERED_TOOL_NAME
-            ) {
-              continue;
+          return;
+        }
+
+        const docsById = new Map(docs.map((doc) => [doc.id, doc]));
+        const cited = new Set<string>();
+
+        for (const call of calls) {
+          if (call.name === CITE_TOOL_NAME) {
+            const input = citeToolInputSchema.safeParse(call.args);
+            if (!input.success) continue;
+
+            // Only ids of real documents become links; anything else is dropped.
+            for (const id of input.data.ids) {
+              const doc = docsById.get(id);
+              if (!doc || cited.has(doc.id)) continue;
+              cited.add(doc.id);
+              send({ t: "cite", id: doc.id, title: doc.title, url: doc.url });
             }
-            const input = unansweredToolInputSchema.safeParse(block.input);
+          } else if (call.name === UNANSWERED_TOOL_NAME) {
+            const input = unansweredToolInputSchema.safeParse(call.args);
             if (input.success) {
               await logUnanswered(input.data.question, focus?.url ?? null);
             }
           }
-          send({ t: "done" });
         }
+
+        send({ t: "done" });
       } catch (error) {
-        const visitorError = toVisitorError(error);
+        const visitorError = toVisitorError(error, abort.signal);
         if (visitorError) send({ t: "error", ...visitorError });
       } finally {
-        controller.close();
+        req.signal.removeEventListener("abort", onClientAbort);
+        try {
+          controller.close();
+        } catch {
+          // Already closed: the visitor cancelled the stream.
+        }
       }
     },
     cancel() {
-      stream?.abort();
+      abort.abort();
     },
   });
 

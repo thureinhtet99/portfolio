@@ -39,6 +39,11 @@
   --card-foreground: var(--gray);
   --popover: var(--dark-gray);
   --popover-foreground: var(--gray);
+
+  /* A surface that floats above the page (the AI assistant panel): the page
+     color lifted toward the text gray, so it reads as a separate layer
+     without a second hue. */
+  --surface-raised: color-mix(in oklab, var(--gray) 12%, var(--dark-gray));
 }
 
 @theme inline {
@@ -63,6 +68,7 @@
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+  --color-surface-raised: var(--surface-raised);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);

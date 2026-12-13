@@ -1,15 +1,12 @@
 import { db } from "@/db/client";
 import { chatUnanswered, chatUsage } from "@/db/schema";
-import type Anthropic from "@anthropic-ai/sdk";
+import type { GenerateContentResponseUsageMetadata } from "@google/genai";
 import { desc, eq, like, lt, sql } from "drizzle-orm";
 import { INPUT_LIMITS, PRICING, UNANSWERED_RETENTION_DAYS } from "../constants";
 
 type TokenUsage = Pick<
-  Anthropic.Usage,
-  | "input_tokens"
-  | "output_tokens"
-  | "cache_creation_input_tokens"
-  | "cache_read_input_tokens"
+  GenerateContentResponseUsageMetadata,
+  "promptTokenCount" | "candidatesTokenCount" | "thoughtsTokenCount"
 >;
 
 const MICRO = 1_000_000;
@@ -17,33 +14,34 @@ const MICRO = 1_000_000;
 /** UTC day key, e.g. `2026-10-30`. */
 const dayKey = (date = new Date()) => date.toISOString().slice(0, 10);
 
+/** Billed input tokens. Gemini's prompt count already includes cached tokens. */
+const inputTokensOf = (usage: TokenUsage) => usage.promptTokenCount ?? 0;
+
+/** Billed output tokens: the answer plus the model's thinking. */
+const outputTokensOf = (usage: TokenUsage) =>
+  (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0);
+
 /**
- * Cost of one request in integer micro-dollars. Cache reads are billed at the
- * normal input rate here on purpose: over-counting keeps the cap conservative.
+ * Cost of one request in integer micro-dollars. Cached tokens are billed at
+ * the normal input rate here on purpose: over-counting keeps the cap
+ * conservative.
  */
 export function computeCostMicroUsd(usage: TokenUsage): number {
-  const cacheWrite = usage.cache_creation_input_tokens ?? 0;
-  const cacheRead = usage.cache_read_input_tokens ?? 0;
-  const promptTokens = usage.input_tokens + cacheWrite + cacheRead;
-  const isLong = promptTokens > PRICING.longPromptThreshold;
-
-  const inputRate = isLong ? PRICING.inputLong : PRICING.input;
-  const outputRate = isLong ? PRICING.outputLong : PRICING.output;
-
   return Math.ceil(
-    usage.input_tokens * inputRate +
-      cacheWrite * inputRate * PRICING.cacheWriteMultiplier +
-      cacheRead * inputRate +
-      usage.output_tokens * outputRate,
+    inputTokensOf(usage) * PRICING.input +
+      outputTokensOf(usage) * PRICING.output,
   );
 }
 
-export async function recordUsage(usage: TokenUsage) {
+/** Adds one request to today's totals. Skipped when the response carried no usage (e.g. aborted before the first chunk). */
+export async function recordUsage(usage: TokenUsage | undefined) {
+  if (!usage) return;
+
+  const inputTokens = inputTokensOf(usage);
+  const outputTokens = outputTokensOf(usage);
+  if (inputTokens === 0 && outputTokens === 0) return;
+
   const costMicroUsd = computeCostMicroUsd(usage);
-  const inputTokens =
-    usage.input_tokens +
-    (usage.cache_creation_input_tokens ?? 0) +
-    (usage.cache_read_input_tokens ?? 0);
 
   await db
     .insert(chatUsage)
@@ -51,7 +49,7 @@ export async function recordUsage(usage: TokenUsage) {
       day: dayKey(),
       requests: 1,
       inputTokens,
-      outputTokens: usage.output_tokens,
+      outputTokens,
       costMicroUsd,
       updatedAt: new Date(),
     })
@@ -60,7 +58,7 @@ export async function recordUsage(usage: TokenUsage) {
       set: {
         requests: sql`${chatUsage.requests} + 1`,
         inputTokens: sql`${chatUsage.inputTokens} + ${inputTokens}`,
-        outputTokens: sql`${chatUsage.outputTokens} + ${usage.output_tokens}`,
+        outputTokens: sql`${chatUsage.outputTokens} + ${outputTokens}`,
         costMicroUsd: sql`${chatUsage.costMicroUsd} + ${costMicroUsd}`,
         updatedAt: new Date(),
       },
