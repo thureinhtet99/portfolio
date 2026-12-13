@@ -13,7 +13,7 @@ import {
   timeline,
   workExperience,
 } from "../db/schema";
-import type { QuestCategory, QuestStatus } from "../lib/schemas/quest";
+import type { QuestStatus } from "../lib/schemas/quest";
 
 // Local-only demo content: a fictional developer persona with realistic data,
 // so every page renders as it would with real content. Nothing here describes
@@ -247,14 +247,10 @@ const workExperiences = [
 type SeedQuest = {
   slug: string;
   title: string;
-  category: QuestCategory;
   status: QuestStatus;
   date?: string;
   location?: string;
   description?: string;
-  credential?: string;
-  statValue?: string;
-  statLabel?: string;
 };
 
 // Admin order: "next" quests are listed in this order on /quests.
@@ -262,20 +258,15 @@ const quests: SeedQuest[] = [
   {
     slug: "scuba",
     title: "Learned to scuba dive",
-    category: "skill",
     status: "done",
     date: "2025-10",
     location: "Koh Tao, Thailand",
-    credential: "Open Water Diver",
-    statValue: "19",
-    statLabel: "dives",
     description:
       "Four days of pool drills, then the first open-water descent. Equalising took longer to learn than anything in the manual.",
   },
   {
     slug: "doi-inthanon",
     title: "Hiked to the top of Doi Inthanon",
-    category: "travel",
     status: "done",
     date: "2025-02",
     location: "Chiang Mai, Thailand",
@@ -285,19 +276,15 @@ const quests: SeedQuest[] = [
   {
     slug: "first-talk",
     title: "Gave my first meetup talk",
-    category: "milestone",
     status: "done",
     date: "2024-08",
     location: "Bangkok, Thailand",
-    statValue: "120",
-    statLabel: "people in the room",
     description:
       "Twenty minutes on keeping bundle sizes honest. I rehearsed it eleven times and still forgot one slide.",
   },
   {
     slug: "keyboard",
     title: "Built a split keyboard",
-    category: "build",
     status: "done",
     date: "2024-03",
     description:
@@ -306,14 +293,12 @@ const quests: SeedQuest[] = [
   {
     slug: "freediving",
     title: "Freediving course",
-    category: "skill",
     status: "next",
     description: "Hold my breath for two minutes, calmly.",
   },
   {
     slug: "half-marathon",
     title: "Run a half marathon",
-    category: "milestone",
     status: "next",
   },
 ];
@@ -574,15 +559,11 @@ function seed() {
         .values({
           id: `${SEED_PREFIX}quest_${q.slug}`,
           title: q.title,
-          category: q.category,
           status: q.status,
           date: q.date ?? null,
           location: q.location ?? null,
           description: q.description ?? null,
           image: null,
-          credential: q.credential ?? null,
-          statValue: q.statValue ?? null,
-          statLabel: q.statLabel ?? null,
           order: index + 1,
           createdAt: now,
           updatedAt: now,

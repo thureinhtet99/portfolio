@@ -4,7 +4,11 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { ProjectType } from "@/types/index.type";
 import { ProjectShowcaseCard } from "./project-showcase-card";
 
-export default function ProjectsView({ projects }: { projects: ProjectType[] }) {
+export default function ProjectsView({
+  projects,
+}: {
+  projects: ProjectType[];
+}) {
   return (
     <div className="page-shell">
       <section className="px-6 py-16 sm:py-20">

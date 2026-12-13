@@ -135,13 +135,8 @@ export default function AssistantSection() {
                 </p>
               )}
 
-              <div className="flex items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <Label htmlFor="assistant-enabled">Assistant enabled</Label>
-                  <p className="text-sm text-muted-foreground">
-                    Off is the kill switch: takes effect immediately.
-                  </p>
-                </div>
+              <div className="flex items-center gap-4">
+                <Label htmlFor="assistant-enabled">Assistant enabled</Label>
                 <Switch
                   id="assistant-enabled"
                   checked={enabled}

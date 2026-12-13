@@ -4,6 +4,7 @@ import { AdminFormCard } from "@/components/shared/admin-form-card";
 import { AdminItemActions } from "@/components/shared/admin-item-actions";
 import { AdminItemCard } from "@/components/shared/admin-item-card";
 import { AdminListSection } from "@/components/shared/admin-list-section";
+import { DatePicker } from "@/components/shared/date-picker";
 import { DeleteConfirmBox } from "@/components/shared/delete-confirm-box";
 import { FormActions } from "@/components/shared/form-actions";
 import { FormField, TextField } from "@/components/shared/form-field";
@@ -21,6 +22,7 @@ import { APP_CONFIG } from "@/config/app-config";
 import { type MediaKind, useMediaUpload } from "@/hooks/use-media-upload";
 import { type QuestStatus, questInputSchema } from "@/lib/schemas/quest";
 import { QuestType } from "@/types/index.type";
+import { format, parse } from "date-fns";
 import { useAdminCrudSection } from "../hooks/use-admin-crud-section";
 
 const STATUS_LABELS: Record<QuestStatus, string> = {
@@ -38,8 +40,6 @@ type QuestForm = {
   media: MediaKind;
   image: string;
   video: string;
-  statValue: string;
-  statLabel: string;
 };
 
 const emptyForm = (): QuestForm => ({
@@ -51,8 +51,6 @@ const emptyForm = (): QuestForm => ({
   media: "image",
   image: "",
   video: "",
-  statValue: "",
-  statLabel: "",
 });
 
 export default function QuestsSection() {
@@ -72,8 +70,6 @@ export default function QuestsSection() {
       media: quest.video ? "video" : "image",
       image: quest.image ?? "",
       video: quest.video ?? "",
-      statValue: quest.statValue ?? "",
-      statLabel: quest.statLabel ?? "",
     }),
     // Only the chosen kind is sent, so switching to a video clears the photo
     // (and the server deletes the old upload), and the other way round.
@@ -137,11 +133,6 @@ export default function QuestsSection() {
                 ) : (
                   <span className="font-mono font-semibold tabular-nums">
                     {quest.date}
-                  </span>
-                )}
-                {quest.statValue && (
-                  <span>
-                    · {quest.statValue} {quest.statLabel}
                   </span>
                 )}
               </div>
@@ -210,14 +201,7 @@ function QuestFormCard({
           placeholder="e.g. Yangon, Myanmar"
         />
 
-        <FormField
-          label="Status"
-          hint={
-            isDone
-              ? "Shown in the journal."
-              : "Shown under “Next up”; no date or stat needed."
-          }
-        >
+        <FormField label="Status">
           <Select
             value={form.status}
             onValueChange={(status) => patch({ status: status as QuestStatus })}
@@ -235,14 +219,19 @@ function QuestFormCard({
           </Select>
         </FormField>
 
-        <TextField
-          label="Month"
-          required={isDone}
-          type="month"
-          value={form.date}
-          onChange={(date) => patch({ date })}
-          placeholder="2025-03"
-        />
+        <FormField label="Month" required={isDone} htmlFor="quest-date">
+          <DatePicker
+            id="quest-date"
+            value={
+              form.date ? parse(form.date, "yyyy-MM", new Date()) : undefined
+            }
+            onChange={(date) =>
+              patch({ date: date ? format(date, "yyyy-MM") : "" })
+            }
+            placeholder="Pick a month"
+            displayFormat="MMMM yyyy"
+          />
+        </FormField>
       </div>
 
       <TextField
@@ -254,24 +243,6 @@ function QuestFormCard({
         placeholder="What it was, why you did it, how it went..."
         controlClassName="resize-y text-sm"
       />
-
-      {isDone && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField
-            label="Highlight stat value"
-            hint="Optional. Fill both to show it under Highlights."
-            value={form.statValue}
-            onChange={(statValue) => patch({ statValue })}
-            placeholder="e.g. 19"
-          />
-          <TextField
-            label="Highlight stat label"
-            value={form.statLabel}
-            onChange={(statLabel) => patch({ statLabel })}
-            placeholder="e.g. dives"
-          />
-        </div>
-      )}
 
       <div className="space-y-2">
         <div

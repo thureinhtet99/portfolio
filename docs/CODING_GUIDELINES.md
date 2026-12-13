@@ -133,7 +133,7 @@ This is the current folder structure:
 │   │   ├── admin-list-section.tsx, admin-section-header.tsx, admin-item-card.tsx
 │   │   ├── admin-item-actions.tsx, icon-action-button.tsx
 │   │   ├── admin-form-card.tsx, form-field.tsx, form-actions.tsx
-│   │   ├── file-dropzone.tsx, media-upload-field.tsx, image-upload-field.tsx, settings-card.tsx
+│   │   ├── file-dropzone.tsx, date-picker.tsx, media-upload-field.tsx, image-upload-field.tsx, settings-card.tsx
 │   │   ├── confirm-dialog.tsx, delete-confirm-box.tsx
 │   │   └── empty-state.tsx, custom-loading.tsx, scramble-loading.tsx
 │

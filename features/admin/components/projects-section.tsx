@@ -4,20 +4,14 @@ import { AdminFormCard } from "@/components/shared/admin-form-card";
 import { AdminItemActions } from "@/components/shared/admin-item-actions";
 import { AdminItemCard } from "@/components/shared/admin-item-card";
 import { AdminListSection } from "@/components/shared/admin-list-section";
+import { DatePicker } from "@/components/shared/date-picker";
 import { DeleteConfirmBox } from "@/components/shared/delete-confirm-box";
 import { FormActions } from "@/components/shared/form-actions";
 import { FormField, TextField } from "@/components/shared/form-field";
 import { ImageUploadField } from "@/components/shared/image-upload-field";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { APP_CONFIG } from "@/config/app-config";
 import { useGithubContributors } from "@/hooks/use-github-contributors";
@@ -27,7 +21,7 @@ import { projectInputSchema } from "@/lib/schemas/project";
 import { generateSlug, joinList, splitList } from "@/lib/utils";
 import type { DemoCredentialType, ProjectType } from "@/types/index.type";
 import { format, parseISO } from "date-fns";
-import { CalendarIcon, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { FaGithub } from "react-icons/fa";
@@ -257,30 +251,14 @@ function ProjectFormCard({
           placeholder="e.g. portfolio-website"
         />
 
-        <FormField label="Start Date">
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                className="h-11 w-full justify-start text-left"
-              >
-                <CalendarIcon className="mr-2 h-4 w-4" />
-                {form.startDate
-                  ? format(parseISO(form.startDate), "PPP")
-                  : "Pick a date"}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
-              <Calendar
-                mode="single"
-                selected={form.startDate ? parseISO(form.startDate) : undefined}
-                onSelect={(date) =>
-                  patch({ startDate: date ? format(date, "yyyy-MM-dd") : "" })
-                }
-                captionLayout="dropdown-years"
-              />
-            </PopoverContent>
-          </Popover>
+        <FormField label="Start Date" htmlFor="project-start-date">
+          <DatePicker
+            id="project-start-date"
+            value={form.startDate ? parseISO(form.startDate) : undefined}
+            onChange={(date) =>
+              patch({ startDate: date ? format(date, "yyyy-MM-dd") : "" })
+            }
+          />
         </FormField>
 
         <TextField

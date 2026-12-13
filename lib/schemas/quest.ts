@@ -2,14 +2,6 @@ import * as z from "zod";
 import { idSchema, requiredText } from "./common";
 
 // Client-safe: the admin form and the public page both read these.
-export const QUEST_CATEGORIES = [
-  "skill",
-  "travel",
-  "milestone",
-  "build",
-] as const;
-export type QuestCategory = (typeof QUEST_CATEGORIES)[number];
-
 /** `done` quests fill the journal; `next` quests are the "Next up" list. */
 export const QUEST_STATUSES = ["done", "next"] as const;
 export type QuestStatus = (typeof QUEST_STATUSES)[number];
@@ -18,9 +10,6 @@ const optionalText = (max: number) => z.string().trim().max(max).optional();
 
 const questFields = z.object({
   title: requiredText("Title").pipe(z.string().max(120)),
-  category: z.enum(QUEST_CATEGORIES, {
-    errorMap: () => ({ message: "Pick a category" }),
-  }),
   status: z.enum(QUEST_STATUSES, {
     errorMap: () => ({ message: "Pick a status" }),
   }),
@@ -34,9 +23,6 @@ const questFields = z.object({
   description: optionalText(5000),
   image: optionalText(1000),
   video: optionalText(1000),
-  credential: optionalText(120),
-  statValue: optionalText(16),
-  statLabel: optionalText(40),
 });
 
 type QuestFields = z.output<typeof questFields>;
@@ -54,13 +40,6 @@ function checkQuest(quest: QuestFields, ctx: z.RefinementCtx) {
       code: z.ZodIssueCode.custom,
       path: ["video"],
       message: "A quest has a photo or a video, not both",
-    });
-  }
-  if (Boolean(quest.statValue) !== Boolean(quest.statLabel)) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["statValue"],
-      message: "A highlight stat needs both a value and a label",
     });
   }
 }

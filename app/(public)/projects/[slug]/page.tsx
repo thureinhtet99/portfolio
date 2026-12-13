@@ -18,7 +18,10 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const project = await getProjectBySlug(slug);
   if (!project) return { title: "Project Not Found" };
 
-  return { title: project.title, description: project.summary || project.title };
+  return {
+    title: project.title,
+    description: project.summary || project.title,
+  };
 }
 
 export default async function ProjectPage({ params }: Params) {

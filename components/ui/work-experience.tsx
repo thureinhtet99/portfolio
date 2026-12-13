@@ -138,10 +138,7 @@ export function ExperiencePositionItem({
       disabled={!position.description}
       asChild
     >
-      <div
-        data-position-year={start.match(/\d{4}/)?.[0]}
-        className="relative"
-      >
+      <div data-position-year={start.match(/\d{4}/)?.[0]} className="relative">
         <CollapsibleTrigger
           className={cn(
             "group/experience-position not-prose block w-full text-left select-none",

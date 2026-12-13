@@ -16,22 +16,16 @@ export const GET = publicRoute("Failed to fetch quests", async () =>
   ok(await getQuests()),
 );
 
-// Optional fields are stored as NULL, not as empty strings. A "next up" quest
-// keeps no stat: highlights are only for things already done.
+// Optional fields are stored as NULL, not as empty strings.
 function toColumns(input: z.output<typeof questInputSchema>) {
-  const isDone = input.status === "done";
   return {
     title: input.title,
-    category: input.category,
     status: input.status,
     date: input.date || null,
     location: input.location || null,
     description: input.description || null,
     image: input.image || null,
     video: input.video || null,
-    credential: input.credential || null,
-    statValue: (isDone && input.statValue) || null,
-    statLabel: (isDone && input.statLabel) || null,
   };
 }
 

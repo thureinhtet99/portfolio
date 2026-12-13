@@ -7,7 +7,9 @@ import * as schema from "./schema";
 export function resolveSqlitePath() {
   const rawPath = process.env.SQLITE_DB_PATH || "./local.db";
 
-  return path.isAbsolute(rawPath) ? rawPath : path.join(process.cwd(), rawPath);
+  return path.isAbsolute(rawPath)
+    ? rawPath
+    : path.join(/*turbopackIgnore: true*/ process.cwd(), rawPath);
 }
 
 export function createSqliteDb() {

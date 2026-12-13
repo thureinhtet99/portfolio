@@ -82,7 +82,5 @@ export type QuestType = {
   image: string | null;
   /** Cloudinary video URL; set instead of `image`, never with it. */
   video: string | null;
-  statValue: string | null;
-  statLabel: string | null;
   order: number;
 };

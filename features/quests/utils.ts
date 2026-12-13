@@ -49,10 +49,3 @@ export function groupDoneByYear(quests: QuestType[]): QuestYear[] {
   }
   return years;
 }
-
-/** Done quests that carry a highlight stat, newest first. */
-export function highlightQuests(quests: QuestType[]): QuestType[] {
-  return groupDoneByYear(quests)
-    .flatMap((group) => group.quests)
-    .filter((quest) => quest.statValue && quest.statLabel);
-}

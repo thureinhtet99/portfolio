@@ -1,13 +1,13 @@
 import { CustomLoading } from "@/components/shared/custom-loading";
 import {
   BriefcaseBusiness,
-  Compass,
   FileText,
   FolderGit2,
   Sparkles,
   User,
 } from "lucide-react";
 import dynamic from "next/dynamic";
+import { BiQuestionMark } from "react-icons/bi";
 import { MdOutlineTimeline } from "react-icons/md";
 
 // Each section loads on first visit, so the login screen and the first tab
@@ -45,7 +45,7 @@ export const adminMenuItems = [
   {
     id: "quests",
     label: "Quests",
-    icon: <Compass className="h-4 w-4" />,
+    icon: <BiQuestionMark className="h-4 w-4" />,
     Section: lazySection(() => import("../components/quests-section")),
   },
   {
@@ -55,8 +55,8 @@ export const adminMenuItems = [
     Section: lazySection(() => import("../components/posts-section")),
   },
   {
-    id: "assistant",
-    label: "Assistant",
+    id: "ai-chat",
+    label: "Ai Chat",
     icon: <Sparkles className="h-4 w-4" />,
     Section: lazySection(() => import("../components/assistant-section")),
   },
