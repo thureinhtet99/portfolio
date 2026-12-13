@@ -1,5 +1,3 @@
-// "use client";
-
 import { Button } from "@/components/ui/button";
 import { Mail, MapPin, MoveRight, Quote } from "lucide-react";
 import Link from "next/link";
@@ -8,6 +6,7 @@ import { FaFile, FaGithub, FaLinkedin } from "react-icons/fa";
 import { LuMessageCircleMore } from "react-icons/lu";
 import ReactMarkdown from "react-markdown";
 import { LocationMapClient } from "./location-map-client";
+import { PronounceButton } from "./pronounce-button";
 
 type Props = {
   residence: string;
@@ -87,13 +86,8 @@ export function HomeView({
 
   return (
     <div className="page-shell">
-      {/* <audio
-        ref={audioRef}
-        src="/pronounce.mp3"
-        onEnded={() => setIsPlaying(false)}
-      /> */}
       {/* Hero Section */}
-      <section id="hero-section" className="px-6 py-20 sm:py-40">
+      <section id="hero-section" className="px-6 py-20 sm:py-60">
         <div className="mx-auto max-w-5xl space-y-6">
           <div className="space-y-4">
             <span className="text-muted-foreground text-md sm:text-base ">
@@ -104,14 +98,10 @@ export function HomeView({
                 I&apos;m <span className="text-primary">Thu Rein Htet</span>
               </span>
 
-              {/* <button
-                type="button"
-                onClick={toggleAudio}
-                className="opacity-0 group-hover:opacity-100 focus:opacity-100"
-                aria-label="Play name pronunciation"
-              >
-                <Volume2 className="h-5 w-5 hover:text-primary cursor-pointer" />
-              </button> */}
+              <PronounceButton
+                src="/audio/pronounce.mp3"
+                className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+              />
             </h1>
 
             <div className="leading-relaxed">
@@ -188,7 +178,7 @@ export function HomeView({
       </section>
 
       {/* Featured Projects */}
-      <section id="projects-section" className="px-6 py-16 sm:py-20">
+      <section id="projects-section" className="px-6 py-16 sm:pt-40">
         <div className="mx-auto max-w-5xl space-y-10">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="section-heading">Featured Projects</h2>
@@ -218,7 +208,7 @@ export function HomeView({
       </section>
 
       {/* Experiences */}
-      <section id="experience-section" className="px-6 py-16 sm:py-20">
+      <section id="experience-section" className="px-6 py-16 sm:pt-20">
         <div className="mx-auto max-w-5xl space-y-10">
           <h2 className="section-heading">Experiences</h2>
           {experience ?? <p className="text-sm">No experiences yet.</p>}
@@ -228,9 +218,9 @@ export function HomeView({
       {/* Contribution */}
       <section
         id="contributions-section"
-        className="px-6 py-16 sm:py-20 overflow-x-hidden"
+        className="px-6 py-16 overflow-x-hidden"
       >
-        <div className="mx-auto max-w-5xl space-y-6">
+        <div className="mx-auto max-w-5xl">
           <h2 className="section-heading">Contributions</h2>
           <div className="overflow-x-auto w-full max-w-full">
             {contributionsSection}
@@ -239,7 +229,7 @@ export function HomeView({
       </section>
 
       {/* Widgets */}
-      <section id="widgets-section" className="px-6 py-16 sm:py-20">
+      <section id="widgets-section" className="px-6 py-16 sm:pt-20">
         <div className="mx-auto max-w-5xl space-y-6">
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-4">
             {/* Currently Based In */}

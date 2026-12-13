@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ChevronDown,
-  Construction,
+  FlaskConical,
   Menu,
   MessageSquare,
   X,
@@ -151,7 +151,7 @@ export function TopNavbar({
                         className="object-cover transition-transform duration-300 group-hover:scale-105"
                       /> */}
                         <div className="flex items-center justify-center transition-transform duration-300 group-hover:scale-150">
-                          <Construction />
+                          <FlaskConical />
                         </div>
                         <div className="absolute inset-0 bg-black/40" />
                         <div

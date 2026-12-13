@@ -55,7 +55,7 @@ export function AssistantLauncher() {
         <button
           type="button"
           aria-label={open ? "Close the AI assistant" : "Ask the AI assistant"}
-          className="fixed right-4 bottom-4 z-50 flex size-12 items-center justify-center rounded-full bg-primary text-background shadow-[0_12px_30px_-18px_rgba(34,34,34,0.55)] transition-[background-color,transform] hover:bg-primary/90 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none active:translate-y-px sm:right-6 sm:bottom-6"
+          className="fixed right-4 bottom-4 z-50 flex size-12 items-center justify-center rounded-full bg-primary text-background shadow-[0_12px_30px_-18px_rgba(34,34,34,0.55)] transition-[background-color,transform] hover:bg-primary/90 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none active:translate-y-px sm:right-10 sm:bottom-16"
         >
           {open ? (
             <X className="size-5" aria-hidden="true" />

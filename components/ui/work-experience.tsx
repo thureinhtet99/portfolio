@@ -145,7 +145,7 @@ export function ExperiencePositionItem({
         <CollapsibleTrigger
           className={cn(
             "group/experience-position not-prose block w-full text-left select-none",
-            "relative before:absolute before:-top-1 before:-right-1 before:-bottom-1.5 before:left-7 before:rounded-lg hover:before:bg-muted-foreground/5",
+            "relative before:absolute before:-top-1 before:-right-1 before:-bottom-1.5 before:-left-1 before:rounded-lg hover:before:bg-muted-foreground/5",
             "data-disabled:before:content-none",
           )}
         >
@@ -160,7 +160,7 @@ export function ExperiencePositionItem({
             </div>
           </div>
 
-          <dl className="relative z-1 flex flex-wrap items-center gap-x-2 gap-y-1 pl-9 text-sm text-muted-foreground divide-x divide-muted-foreground/30">
+          <dl className="relative z-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground divide-x divide-muted-foreground/30">
             {position.employmentType && (
               <div className="pr-2">
                 <dt className="sr-only">Employment Type</dt>
@@ -195,7 +195,7 @@ export function ExperiencePositionItem({
 
         <CollapsibleContent className="overflow-hidden">
           {position.description && (
-            <Prose className="pt-2 pl-9 text-sm break-words text-muted-foreground sm:text-base">
+            <Prose className="pt-2 text-sm break-words text-muted-foreground sm:text-base">
               <ReactMarkdown>{position.description}</ReactMarkdown>
             </Prose>
           )}

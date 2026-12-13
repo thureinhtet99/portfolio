@@ -141,8 +141,6 @@ export default async function RootLayout({
           <Footer />
           {assistantAvailable && (
             <>
-              {/* Room under the footer so the floating chat button never covers its links. */}
-              <div aria-hidden="true" className="h-16 sm:h-20" />
               <AssistantLauncher />
             </>
           )}

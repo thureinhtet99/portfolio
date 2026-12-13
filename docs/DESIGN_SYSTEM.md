@@ -180,7 +180,7 @@ Defined once in `globals.css` `@layer components`:
 
 ### 6.5 Location Widget
 
-- Live, not static: `LocationMapClient` dynamically imports a Leaflet `MapContainer` (`ssr: false`) pinned at the coordinates set in admin, or else a geocoded residence city (dark CARTO tile layer, no zoom/attribution controls). Falls back to a hardcoded lat/lng if there are none and geocoding fails. Keep the dynamic import — Leaflet is not SSR-safe.
+- Live, not static: `LocationMapClient` dynamically imports a Leaflet `MapContainer` (`ssr: false`) pinned at the coordinates set in admin, or else a geocoded residence city (dark CARTO `dark_all` tiles, keyed by `NEXT_PUBLIC_CARTO_BASEMAPS_KEY`; no zoom control; the required "© OpenStreetMap contributors, © CARTO" attribution sits bottom-right in small muted text on `bg-background/70`). Without the key the map is not rendered. Falls back to a hardcoded lat/lng if there are none and geocoding fails. Keep the dynamic import — Leaflet is not SSR-safe.
 
 ### 6.6 Status Footer
 
