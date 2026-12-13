@@ -14,7 +14,6 @@ export const getWorkExperiences = unstable_cache(
     return rows.map((exp) => ({
       id: exp.id,
       companyName: exp.companyName,
-      companyLogo: exp.companyLogo ?? undefined,
       companyWebsite: exp.companyWebsite ?? undefined,
       positions: exp.positions,
       order: exp.order,

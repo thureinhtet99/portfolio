@@ -46,8 +46,6 @@ export type ExperienceItemType = {
   id: string;
   /** Name of the company where the experience was gained */
   companyName: string;
-  /** URL or path to the company's logo image */
-  companyLogo?: string;
   /** URL to the company's website. */
   companyWebsite?: string;
   /**
@@ -85,40 +83,20 @@ export type ExperienceItemProps = {
 export function ExperienceItem({ experience }: ExperienceItemProps) {
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-3">
-        <div className="flex size-6 shrink-0 items-center justify-center">
-          {experience.companyLogo ? (
-            <img
-              src={experience.companyLogo}
-              alt=""
-              className="size-6 rounded-full"
-              aria-hidden
-            />
-          ) : (
-            <span
-              className="flex size-6 items-center justify-center rounded-full bg-muted text-xs uppercase text-muted-foreground"
-              aria-hidden
-            >
-              {experience.companyName.trim().charAt(0)}
-            </span>
-          )}
-        </div>
-
-        <h3 className="min-w-0 text-base leading-snug font-medium text-foreground break-words sm:text-lg">
-          {experience.companyWebsite ? (
-            <a
-              className="hover:bg-primary hover:text-background"
-              href={experience.companyWebsite}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {experience.companyName}
-            </a>
-          ) : (
-            experience.companyName
-          )}
-        </h3>
-      </div>
+      <h3 className="min-w-0 text-base leading-snug font-medium text-foreground break-words sm:text-lg">
+        {experience.companyWebsite ? (
+          <a
+            className="hover:bg-primary hover:text-background text-2xl font-bold"
+            href={experience.companyWebsite}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {experience.companyName}
+          </a>
+        ) : (
+          experience.companyName
+        )}
+      </h3>
 
       <div className="space-y-4">
         {experience.positions.map((position) => (
@@ -162,7 +140,7 @@ export function ExperiencePositionItem({
     >
       <div
         data-position-year={start.match(/\d{4}/)?.[0]}
-        className="relative not-last:after:absolute not-last:after:top-3 not-last:after:-bottom-4 not-last:after:left-3 not-last:after:w-px not-last:after:bg-border"
+        className="relative"
       >
         <CollapsibleTrigger
           className={cn(
@@ -172,18 +150,6 @@ export function ExperiencePositionItem({
           )}
         >
           <div className="relative z-1 mb-1 flex items-start gap-3 text-base">
-            <div
-              className="flex size-6 shrink-0 items-center justify-center"
-              aria-hidden
-            >
-              <span
-                className={cn(
-                  "size-2 rounded-full",
-                  isOngoing ? "bg-primary" : "bg-muted-foreground/50",
-                )}
-              />
-            </div>
-
             {/* A span, not a heading: headings are not allowed inside a button. */}
             <span className="block min-w-0 flex-1 text-base break-words text-balance text-foreground sm:text-lg">
               {position.title}

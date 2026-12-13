@@ -47,7 +47,6 @@ type PositionForm = {
 
 type WorkForm = {
   companyName: string;
-  companyLogo: string;
   companyWebsite: string;
   positions: PositionForm[];
 };
@@ -64,7 +63,6 @@ const emptyPosition = (): PositionForm => ({
 
 const emptyForm = (): WorkForm => ({
   companyName: "",
-  companyLogo: "",
   companyWebsite: "",
   positions: [emptyPosition()],
 });
@@ -76,7 +74,6 @@ export default function WorkExperiencesSection() {
     emptyForm,
     toForm: (work) => ({
       companyName: work.companyName,
-      companyLogo: work.companyLogo ?? "",
       companyWebsite: work.companyWebsite ?? "",
       positions: work.positions?.length
         ? work.positions.map((position) => ({
@@ -244,12 +241,6 @@ function WorkFormCard({
           value={form.companyName}
           onChange={(companyName) => patch({ companyName })}
           placeholder="e.g. Tech Company"
-        />
-        <TextField
-          label="Company Logo URL"
-          value={form.companyLogo}
-          onChange={(companyLogo) => patch({ companyLogo })}
-          placeholder="https://example.com/logo.png"
         />
         <TextField
           label="Company Website"

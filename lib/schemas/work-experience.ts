@@ -24,7 +24,6 @@ export const workPositionSchema = z.object({
 
 export const workExperienceInputSchema = z.object({
   companyName: requiredText("Company name"),
-  companyLogo: z.string().trim().optional(),
   companyWebsite: z.string().trim().optional(),
   positions: z.array(workPositionSchema).default([]),
 });

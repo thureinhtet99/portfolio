@@ -19,7 +19,7 @@ export const GET = publicRoute("Failed to fetch work experiences", async () =>
 export const POST = adminRoute(
   "Failed to create work experience",
   async (req) => {
-    const { companyLogo, companyWebsite, ...input } = await parseBody(
+    const { companyWebsite, ...input } = await parseBody(
       req,
       workExperienceInputSchema,
     );
@@ -30,7 +30,6 @@ export const POST = adminRoute(
       .values({
         id: newId("work"),
         ...input,
-        companyLogo: companyLogo || null,
         companyWebsite: companyWebsite || null,
         order: 0,
         createdAt: now,
@@ -46,7 +45,7 @@ export const POST = adminRoute(
 export const PUT = adminRoute(
   "Failed to update work experience",
   async (req) => {
-    const { id, companyLogo, companyWebsite, ...input } = await parseBody(
+    const { id, companyWebsite, ...input } = await parseBody(
       req,
       workExperienceUpdateSchema,
     );
@@ -54,7 +53,6 @@ export const PUT = adminRoute(
     return ok(
       await updateById(workExperience, CACHE_TAGS.workExperiences, id, {
         ...input,
-        companyLogo: companyLogo || null,
         companyWebsite: companyWebsite || null,
       }),
     );

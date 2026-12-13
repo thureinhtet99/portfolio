@@ -34,7 +34,6 @@ export type WorkPositionType = {
 export type WorkType = {
   id: string;
   companyName: string;
-  companyLogo?: string;
   companyWebsite?: string;
   positions: WorkPositionType[];
 };

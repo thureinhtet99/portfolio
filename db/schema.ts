@@ -81,7 +81,6 @@ export const project = sqliteTable("project", {
 export const workExperience = sqliteTable("work_experience", {
   id: text("id").primaryKey(),
   companyName: text("company_name").notNull(),
-  companyLogo: text("company_logo"),
   companyWebsite: text("company_website"),
   positions: jsonText<WorkPositionType[]>("positions", () => []).notNull(),
   order: integer("order").notNull().default(0),
