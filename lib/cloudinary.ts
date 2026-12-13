@@ -14,12 +14,12 @@ cloudinary.config({
 
 export { cloudinary };
 
-export type CloudinaryResourceType = "image" | "raw";
+export type CloudinaryResourceType = "image" | "video" | "raw";
 
 /**
  * Extracts the public_id from a delivery URL, e.g.
  * `.../image/upload/v123/my-portfolio/images/a.jpg` → `my-portfolio/images/a`.
- * Raw assets (PDFs) keep their extension in the public_id; images do not.
+ * Raw assets (PDFs) keep their extension in the public_id; images and videos do not.
  */
 export function publicIdFromUrl(
   url: string,
@@ -33,7 +33,7 @@ export function publicIdFromUrl(
   if (rest[0] && /^v\d+$/.test(rest[0])) rest.shift();
   if (rest.length === 0) return null;
 
-  if (resourceType === "image") {
+  if (resourceType !== "raw") {
     const last = rest.length - 1;
     rest[last] = rest[last].replace(/\.[^./]+$/, "");
   }

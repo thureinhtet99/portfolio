@@ -326,6 +326,9 @@ function AboutCard({ settings }: { settings: Settings }) {
   const [aboutMe, setAboutMe] = useState(
     settings[SETTINGS_KEYS.ABOUT_ME] ?? "",
   );
+  const [questsIntro, setQuestsIntro] = useState(
+    settings[SETTINGS_KEYS.QUESTS_INTRO] ?? "",
+  );
   const save = useSaveSettings();
 
   const handleSave = () =>
@@ -333,6 +336,7 @@ function AboutCard({ settings }: { settings: Settings }) {
       {
         [SETTINGS_KEYS.INTRO]: intro,
         [SETTINGS_KEYS.ABOUT_ME]: aboutMe,
+        [SETTINGS_KEYS.QUESTS_INTRO]: questsIntro,
       },
       {
         onSuccess: () => toast.success("About & Intro updated successfully!"),
@@ -365,6 +369,15 @@ function AboutCard({ settings }: { settings: Settings }) {
         placeholder={
           "Write detailed information about yourself...\n\nExample:\n## Background\nI have **5 years** of experience in web development.\n\n## Skills\n- React & Next.js\n- Node.js & Express\n- Database Design"
         }
+        controlClassName="resize-y text-sm"
+      />
+      <TextField
+        label="Side Quests Intro"
+        hint="markdown"
+        rows={4}
+        value={questsIntro}
+        onChange={setQuestsIntro}
+        placeholder="What side quests mean to you, shown at the top of /quests..."
         controlClassName="resize-y text-sm"
       />
     </SettingsCard>

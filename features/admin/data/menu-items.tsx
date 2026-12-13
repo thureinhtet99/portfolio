@@ -1,6 +1,7 @@
 import { CustomLoading } from "@/components/shared/custom-loading";
 import {
   BriefcaseBusiness,
+  Compass,
   FileText,
   FolderGit2,
   Sparkles,
@@ -40,6 +41,12 @@ export const adminMenuItems = [
     label: "Projects",
     icon: <FolderGit2 className="h-4 w-4" />,
     Section: lazySection(() => import("../components/projects-section")),
+  },
+  {
+    id: "quests",
+    label: "Quests",
+    icon: <Compass className="h-4 w-4" />,
+    Section: lazySection(() => import("../components/quests-section")),
   },
   {
     id: "posts",

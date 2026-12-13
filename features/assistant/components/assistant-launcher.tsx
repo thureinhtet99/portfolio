@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/popover";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMediaQuery } from "@/hooks/use-media-query";
-import { MessageCircle, SquarePen, X } from "lucide-react";
+import { Bot, SquarePen, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { OWNER_NAME } from "../constants";
@@ -46,7 +46,6 @@ export function AssistantLauncher() {
   const containWheel = useContainWheel<HTMLDivElement>();
   const close = () => setOpen(false);
 
-  // The admin dashboard has its own chrome and no public navbar.
   if (pathname.startsWith("/admin")) return null;
 
   return (
@@ -60,7 +59,7 @@ export function AssistantLauncher() {
           {open ? (
             <X className="size-5" aria-hidden="true" />
           ) : (
-            <MessageCircle className="size-5" aria-hidden="true" />
+            <Bot className="size-6" aria-hidden="true" />
           )}
         </button>
       </PopoverTrigger>
@@ -72,10 +71,6 @@ export function AssistantLauncher() {
         ref={containWheel}
         aria-labelledby={titleId}
         onOpenAutoFocus={(event) => {
-          // On the Ask tab go straight to the input; otherwise Radix focuses
-          // the first control in the panel. Not on touch screens: focusing the
-          // input opens the keyboard, which covers half the panel and shifts
-          // the page before the visitor has asked for it.
           if (tab !== "ask" || lockPage) return;
           event.preventDefault();
           inputRef.current?.focus();
@@ -83,12 +78,11 @@ export function AssistantLauncher() {
         className="flex h-[min(40rem,calc(100dvh-7rem))] w-[calc(100vw-2rem)] flex-col gap-0 overflow-hidden rounded-lg border-primary/30 bg-surface-raised p-0 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.75)] sm:w-[26rem] lg:h-[min(48rem,calc(100dvh-7rem))] lg:w-[32rem]"
       >
         <div className="flex items-center gap-3 border-b border-muted-foreground/20 py-2.5 pr-2 pl-3">
-          {/* Same mark as the floating button, so the panel reads as its continuation. */}
           <span
             aria-hidden="true"
             className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-background"
           >
-            <MessageCircle className="size-4" />
+            <Bot className="size-5" />
           </span>
           <div className="min-w-0 flex-1">
             <h2
@@ -123,7 +117,6 @@ export function AssistantLauncher() {
           </Button>
         </div>
 
-        {/* Both tabs stay mounted so drafts and scroll position survive switching. */}
         <Tabs
           value={tab}
           onValueChange={(value) => setTab(value as Tab)}

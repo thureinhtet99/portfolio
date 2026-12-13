@@ -100,7 +100,7 @@ Every `make` target wraps an `npm run` script.
 
 ### Planned Features
 
-- [ ] Labs page showcasing personal skills and life adventures
+- [x] Quests page showcasing personal skills and life adventures
 - [x] AI chat assistant
 - [x] Portfolio analytics
 - [ ] Internationalization (i18n)

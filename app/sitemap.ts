@@ -17,7 +17,7 @@ const STATIC_ROUTES: {
   { path: "/timeline", changeFrequency: "monthly", priority: 0.7 },
   { path: "/contact", changeFrequency: "monthly", priority: 0.5 },
   { path: "/leave-a-note", changeFrequency: "monthly", priority: 0.4 },
-  { path: "/labs", changeFrequency: "monthly", priority: 0.3 },
+  { path: "/quests", changeFrequency: "monthly", priority: 0.3 },
 ];
 
 // A database hiccup must not take the whole sitemap down: fall back to no slugs.

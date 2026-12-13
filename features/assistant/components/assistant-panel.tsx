@@ -48,7 +48,6 @@ export function AssistantPanel({
   const [draft, setDraft] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
   const [isAtBottom, setIsAtBottom] = useState(true);
-  // Read in the effect below without making scroll position a dependency.
   const stickRef = useRef(true);
 
   const scrollToBottom = (behavior: ScrollBehavior = "auto") => {
@@ -56,10 +55,7 @@ export function AssistantPanel({
     if (list) list.scrollTo({ top: list.scrollHeight, behavior });
   };
 
-  // Follow streaming text only while the visitor is at the bottom, so
-  // scrolling up to reread is never fought.
   useEffect(() => {
-    // The empty state (intro + suggestions) reads from the top.
     if (messages.length > 0 && stickRef.current) scrollToBottom();
   }, [messages]);
 

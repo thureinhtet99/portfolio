@@ -193,9 +193,17 @@ Defined once in `globals.css` `@layer components`:
 - From `md` up, `TimelineYearRail` sits on the left: one year label and dot per start year, placed at the measured top of the position that starts that year (it follows expand/collapse). Clicking a year scrolls to that entry. It is hidden with CSS, never with a JS media query, so it does not flash on phones.
 - Below `md` the rail is replaced by a small year label with a hairline above each company.
 
-### 6.8 Placeholder pages
+### 6.8 Quests page (trail map)
 
-- `/labs`: centered `Construction` icon + "coming soon" text — follow this exact minimal pattern for any other stub page rather than leaving a route empty.
+`/quests` deliberately breaks the single-centred-column pattern of the other pages: it is a trail map of quests (`features/quests/components/`).
+
+- **Trailhead:** a wider container (`max-w-5xl`) with the `h1` and subtitle centred from `md` up; the trail starts from the centre right under them.
+- **Stops (md+):** each done quest is a two-column row (`quest-entry.tsx`). The stop (photo or video, `aspect-[4/3] rounded-md`; a video uses its Cloudinary JPG frame as `poster` with `preload="none"`, so nothing loads until play) alternates left/right across the whole list; the story (date · location, title, markdown) sits opposite, always left-aligned. Columns use padding, not a grid gap, so their centres sit at exactly 25% / 75% where the trail meets them. A quest with no photo gets a dashed placeholder showing the month and year instead (hidden below `md`, where the date is already in the text).
+- **Trail:** dashed, `text-muted-foreground/40`, 6px dash / 6px gap everywhere. Between rows, `trail-connector.tsx` draws an SVG cubic curve (`preserveAspectRatio="none"`, `vector-effect="non-scaling-stroke"` so dashes don't stretch); straight runs use the `TRAIL_LINE` gradient from `trail.ts` so the dash pattern matches. The trail runs through each stop (marker on the photo's top edge, line below it) and ends back in the centre at an open dot.
+- **Years:** each year's heading is a small bordered chip (`h2`) sitting on the trail at the midpoint of the connector that enters that year.
+- **Accent:** only the newest quest's marker is `bg-primary`; other markers are muted. No animation.
+- **Below md:** one column; the trail is a straight line down the left edge (`left-3`) with a marker per quest, content indented `pl-10`, year chips on the line.
+- All trail graphics are `aria-hidden`; structure is one `section` (labelled by its year chip) per year with an `ol` of `article`s.
 
 ### 6.9 AI assistant
 

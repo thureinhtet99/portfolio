@@ -13,7 +13,7 @@ export const routeLabels: Record<string, string> = {
   contact: "contact",
   admin: "admin",
   "leave-a-note": "leave a note",
-  labs: "labs",
+  quests: "quests",
 };
 
 export const navLinks = [
@@ -24,9 +24,8 @@ export const navLinks = [
 
 export const imageCards = [
   {
-    href: "/labs",
-    label: "Labs",
+    href: "/quests",
+    label: "Quests",
     description: "Beyond coding",
-    image: "/profile.jpg",
   },
 ];

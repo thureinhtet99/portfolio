@@ -18,8 +18,8 @@ This is the current folder structure:
 │   │   │   └── page.tsx                         -> client contact form
 │   │   ├── leave-a-note/
 │   │   │   └── page.tsx                         -> renders <LeaveANoteView /> (giscus)
-│   │   ├── labs/
-│   │   │   └── page.tsx                         -> renders <LabsView /> (placeholder)
+│   │   ├── quests/
+│   │   │   └── page.tsx                         -> renders <QuestsView /> (placeholder)
 │   │   ├── projects/
 │   │   │   ├── page.tsx                         -> renders <ProjectsView />
 │   │   │   └── [slug]/
@@ -86,9 +86,15 @@ This is the current folder structure:
 │   │   └── components/
 │   │       └── leave-a-note-view.tsx
 │   │
-│   ├── lab/
-│   │   └── components/
-│   │       └── labs-view.tsx
+│   ├── quests/
+│   │   ├── components/
+│   │   │   ├── quests-view.tsx
+│   │   │   ├── quest-entry.tsx
+│   │   │   ├── trail-connector.tsx
+│   │   │   └── trail.ts
+│   │   ├── services/
+│   │   │   └── quest.service.ts
+│   │   └── utils.ts
 │   │
 │   ├── assistant/
 │   │   ├── components/                      -> launcher (floating button + popover), panel, chat-message, prompt-input, fit-check tab, markdown
@@ -101,6 +107,7 @@ This is the current folder structure:
 │       │   ├── admin-view.tsx
 │       │   ├── settings-section.tsx
 │       │   ├── timelines-section.tsx
+│       │   ├── quests-section.tsx
 │       │   ├── work-experiences-section.tsx
 │       │   ├── projects-section.tsx
 │       │   ├── project-credentials-panel.tsx
@@ -126,7 +133,7 @@ This is the current folder structure:
 │   │   ├── admin-list-section.tsx, admin-section-header.tsx, admin-item-card.tsx
 │   │   ├── admin-item-actions.tsx, icon-action-button.tsx
 │   │   ├── admin-form-card.tsx, form-field.tsx, form-actions.tsx
-│   │   ├── file-dropzone.tsx, image-upload-field.tsx, settings-card.tsx
+│   │   ├── file-dropzone.tsx, media-upload-field.tsx, image-upload-field.tsx, settings-card.tsx
 │   │   ├── confirm-dialog.tsx, delete-confirm-box.tsx
 │   │   └── empty-state.tsx, custom-loading.tsx, scramble-loading.tsx
 │
@@ -163,6 +170,7 @@ This is the current folder structure:
 │   ├── use-settings.ts                           # useSettings / useSaveSettings
 │   ├── use-confirm-delete.ts
 │   ├── use-github-contributors.ts
+│   ├── use-media-upload.ts
 │   ├── use-image-upload.ts
 │   ├── use-media-query.ts                        # useMediaQuery — matchMedia via useSyncExternalStore (false on the server)
 │

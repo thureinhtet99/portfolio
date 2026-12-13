@@ -91,11 +91,6 @@ function MessageActions({
   );
 }
 
-/**
- * One turn of the conversation, laid out like AI Elements' Message: the
- * visitor's turn is a muted bubble on the right, the assistant's is plain
- * Markdown on the left with its actions and sources underneath.
- */
 export function ChatMessage({
   message,
   isPending,

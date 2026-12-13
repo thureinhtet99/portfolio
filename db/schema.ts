@@ -1,3 +1,4 @@
+import type { QuestCategory, QuestStatus } from "@/lib/schemas/quest";
 import type { DemoCredentialType, WorkPositionType } from "@/types/index.type";
 import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { jsonText, splitCommas } from "./json-text";
@@ -83,6 +84,28 @@ export const workExperience = sqliteTable("work_experience", {
   companyName: text("company_name").notNull(),
   companyWebsite: text("company_website"),
   positions: jsonText<WorkPositionType[]>("positions", () => []).notNull(),
+  order: integer("order").notNull().default(0),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+});
+
+// Side quests: life outside work. `done` rows are the journal on /quests,
+// `next` rows the "Next up" list. A row with statValue + statLabel is also
+// shown as a highlight stat.
+export const quest = sqliteTable("quest", {
+  id: text("id").primaryKey(),
+  title: text("title").notNull(),
+  category: text("category").$type<QuestCategory>().notNull(),
+  status: text("status").$type<QuestStatus>().notNull().default("done"),
+  date: text("date"),
+  location: text("location"),
+  description: text("description"),
+  image: text("image"),
+  // A quest shows a photo or a video, never both (checked in lib/schemas/quest.ts).
+  video: text("video"),
+  credential: text("credential"),
+  statValue: text("stat_value"),
+  statLabel: text("stat_label"),
   order: integer("order").notNull().default(0),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),

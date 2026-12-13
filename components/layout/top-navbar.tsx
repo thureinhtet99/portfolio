@@ -8,16 +8,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  ChevronDown,
-  FlaskConical,
-  Menu,
-  MessageSquare,
-  X,
-} from "lucide-react";
+import { ChevronDown, Menu, MessageSquare, X } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { BiQuestionMark } from "react-icons/bi";
 import { FaCode, FaEnvelope, FaGithub, FaLinkedin } from "react-icons/fa";
 import { MdOutlineTimeline } from "react-icons/md";
 import { imageCards, navLinks, routeLabels } from "./data/nav-links";
@@ -42,11 +38,14 @@ export function TopNavbar({
   githubUrl = "",
   linkedinUrl = "",
   emailUrl = "",
+  questsImage = null,
 }: {
   viewCount?: string;
   githubUrl?: string;
   linkedinUrl?: string;
   emailUrl?: string;
+  /** Newest quest photo (or video frame) for the Quests card; null shows an icon. */
+  questsImage?: string | null;
 }) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -137,33 +136,33 @@ export function TopNavbar({
                 {/* Left: Image cards */}
                 <div className="flex gap-2">
                   {imageCards.map((card) => (
-                    <DropdownMenuItem key={card.href} asChild>
+                    <DropdownMenuItem
+                      key={card.href}
+                      asChild
+                      className="group data-highlighted:bg-transparent"
+                    >
                       <Link
                         href={card.href}
-                        className="relative flex h-auto w-50 flex-col justify-end overflow-hidden rounded-md cursor-pointer group"
+                        className="relative flex h-auto w-50 flex-col justify-end overflow-hidden rounded-md cursor-pointer"
                       >
-                        {/* <Image
-                        src={card.image}
-                        alt={card.label}
-                        priority
-                        fill
-                        sizes="200px"
-                        className="object-cover transition-transform duration-300 group-hover:scale-105"
-                      /> */}
-                        <div className="flex items-center justify-center transition-transform duration-300 group-hover:scale-150">
-                          <FlaskConical />
-                        </div>
-                        <div className="absolute inset-0 bg-black/40" />
-                        <div
-                          className={`relative z-10 p-2 ${
-                            pathname === "/labs"
-                              ? "text-white"
-                              : "text-muted-foreground"
-                          }`}
-                        >
-                          <div className="text-sm font-medium">
-                            {card.label}
+                        {questsImage ? (
+                          <Image
+                            src={questsImage}
+                            alt=""
+                            fill
+                            sizes="200px"
+                            className="object-cover transition-transform duration-300 group-data-highlighted:scale-105"
+                          />
+                        ) : (
+                          <div className="flex items-center justify-center transition-transform duration-300 group-data-highlighted:scale-150">
+                            <BiQuestionMark aria-hidden="true" />
                           </div>
+                        )}
+                        <div className="absolute inset-0 bg-black/40" />
+                        <div className="relative z-10 flex flex-col p-2 text-white">
+                          <span className="w-fit text-sm font-medium transition-colors group-data-highlighted:bg-primary group-data-highlighted:text-background">
+                            {card.label}
+                          </span>
                           <div className="text-xs">{card.description}</div>
                         </div>
                       </Link>
@@ -253,10 +252,11 @@ export function TopNavbar({
                 </Link>
               ))}
 
-              {moreLinks.map((link) => (
+              {[...imageCards, ...moreLinks].map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
+                  onClick={() => setMobileOpen(false)}
                   className={cn(
                     "transition-colors hover:bg-primary hover:text-background",
                     isActive(link.href)

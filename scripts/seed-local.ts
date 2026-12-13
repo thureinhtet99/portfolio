@@ -5,7 +5,15 @@ import path from "path";
 dotenv.config({ path: path.resolve(__dirname, "../.env.local") });
 
 import { createSqliteDb } from "../db/sqlite";
-import { post, project, setting, timeline, workExperience } from "../db/schema";
+import {
+  post,
+  project,
+  quest,
+  setting,
+  timeline,
+  workExperience,
+} from "../db/schema";
+import type { QuestCategory, QuestStatus } from "../lib/schemas/quest";
 
 // Local-only demo content: a fictional developer persona with realistic data,
 // so every page renders as it would with real content. Nothing here describes
@@ -47,6 +55,8 @@ const settings: Record<string, string> = {
   residenceLat: "15.87",
   residenceLng: "100.99",
   available: "true",
+  questsIntro:
+    "Side quests are the things I do because I'm curious, not because a job needs them. Some are skills, some are trips, a few just scared me a bit. This is where I keep track.",
   // AI assistant: on locally so it works as soon as GEMINI_API_KEY is set.
   chatEnabled: "true",
   chatMonthlyBudgetUsd: "3",
@@ -234,6 +244,80 @@ const workExperiences = [
   },
 ];
 
+type SeedQuest = {
+  slug: string;
+  title: string;
+  category: QuestCategory;
+  status: QuestStatus;
+  date?: string;
+  location?: string;
+  description?: string;
+  credential?: string;
+  statValue?: string;
+  statLabel?: string;
+};
+
+// Admin order: "next" quests are listed in this order on /quests.
+const quests: SeedQuest[] = [
+  {
+    slug: "scuba",
+    title: "Learned to scuba dive",
+    category: "skill",
+    status: "done",
+    date: "2025-10",
+    location: "Koh Tao, Thailand",
+    credential: "Open Water Diver",
+    statValue: "19",
+    statLabel: "dives",
+    description:
+      "Four days of pool drills, then the first open-water descent. Equalising took longer to learn than anything in the manual.",
+  },
+  {
+    slug: "doi-inthanon",
+    title: "Hiked to the top of Doi Inthanon",
+    category: "travel",
+    status: "done",
+    date: "2025-02",
+    location: "Chiang Mai, Thailand",
+    description:
+      "Started in the dark to catch sunrise from the summit trail. Cold enough that I finally understood why everyone packs a jacket.",
+  },
+  {
+    slug: "first-talk",
+    title: "Gave my first meetup talk",
+    category: "milestone",
+    status: "done",
+    date: "2024-08",
+    location: "Bangkok, Thailand",
+    statValue: "120",
+    statLabel: "people in the room",
+    description:
+      "Twenty minutes on keeping bundle sizes honest. I rehearsed it eleven times and still forgot one slide.",
+  },
+  {
+    slug: "keyboard",
+    title: "Built a split keyboard",
+    category: "build",
+    status: "done",
+    date: "2024-03",
+    description:
+      "Soldered a 36-key split from a kit. The firmware was easy; the first week of typing on it was not.",
+  },
+  {
+    slug: "freediving",
+    title: "Freediving course",
+    category: "skill",
+    status: "next",
+    description: "Hold my breath for two minutes, calmly.",
+  },
+  {
+    slug: "half-marathon",
+    title: "Run a half marathon",
+    category: "milestone",
+    status: "next",
+  },
+];
+
 const timelines = [
   {
     year: "2018",
@@ -400,6 +484,7 @@ function seed() {
     tx.delete(workExperience).where(isSeedRow(workExperience.id)).run();
     tx.delete(timeline).where(isSeedRow(timeline.id)).run();
     tx.delete(post).where(isSeedRow(post.id)).run();
+    tx.delete(quest).where(isSeedRow(quest.id)).run();
 
     // `key` is unique: a setting you already saved in /admin wins over the seed.
     for (const [key, value] of Object.entries(settings)) {
@@ -483,12 +568,34 @@ function seed() {
         .onConflictDoNothing()
         .run();
     });
+
+    quests.forEach((q, index) => {
+      tx.insert(quest)
+        .values({
+          id: `${SEED_PREFIX}quest_${q.slug}`,
+          title: q.title,
+          category: q.category,
+          status: q.status,
+          date: q.date ?? null,
+          location: q.location ?? null,
+          description: q.description ?? null,
+          image: null,
+          credential: q.credential ?? null,
+          statValue: q.statValue ?? null,
+          statLabel: q.statLabel ?? null,
+          order: index + 1,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .onConflictDoNothing()
+        .run();
+    });
   });
 
   console.log(
     `Seeded ${Object.keys(settings).length} settings, ${projects.length} projects, ` +
       `${workExperiences.length} companies, ${timelines.length} timeline entries, ` +
-      `${posts.length} posts (rows with ids starting "${SEED_PREFIX}" were replaced).`,
+      `${posts.length} posts, ${quests.length} quests (rows with ids starting "${SEED_PREFIX}" were replaced).`,
   );
 }
 

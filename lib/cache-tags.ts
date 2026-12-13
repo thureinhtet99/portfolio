@@ -8,6 +8,7 @@ export const CACHE_TAGS = {
   posts: "posts",
   workExperiences: "work-experiences",
   timelines: "timelines",
+  quests: "quests",
 } as const;
 
 // How long cached DB reads live. Admin writes expire them on demand, so

@@ -8,6 +8,7 @@ import {
   getAssistantConfig,
   isAssistantKeyConfigured,
 } from "@/features/assistant/services/config.service";
+import { getQuestCoverImage } from "@/features/quests/services/quest.service";
 import { getSiteUrl } from "@/lib/base-url";
 import { getSettings, getSiteViews } from "@/lib/settings";
 import { Analytics } from "@vercel/analytics/next";
@@ -91,13 +92,16 @@ export default async function RootLayout({
 }: Readonly<{
   children: ReactNode;
 }>) {
-  const [settings, siteViews, assistantConfig] = await Promise.all([
-    getSettings(),
-    // Read live (uncached) so the navbar reflects the latest count
-    // immediately after the homepage has incremented it.
-    getSiteViews(),
-    getAssistantConfig(),
-  ]);
+  const [settings, siteViews, assistantConfig, questsImage] = await Promise.all(
+    [
+      getSettings(),
+      // Read live (uncached) so the navbar reflects the latest count
+      // immediately after the homepage has incremented it.
+      getSiteViews(),
+      getAssistantConfig(),
+      getQuestCoverImage(),
+    ],
+  );
 
   const viewCount = siteViews.toLocaleString();
   // Hidden unless a key is configured and the owner has switched it on.
@@ -123,6 +127,7 @@ export default async function RootLayout({
                 githubUrl={settings.githubUrl || ""}
                 linkedinUrl={settings.linkedinUrl || ""}
                 emailUrl={settings.emailUrl || ""}
+                questsImage={questsImage}
               />
               <Suspense>
                 <TooltipProvider>

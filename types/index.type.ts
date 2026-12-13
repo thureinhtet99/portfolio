@@ -1,3 +1,5 @@
+import type { QuestStatus } from "@/lib/schemas/quest";
+
 export type ProjectType = {
   id: string;
   slug: string;
@@ -66,4 +68,21 @@ export type GitHubContributor = {
   avatar_url: string;
   html_url: string;
   contributions: number;
+};
+
+/** A row of the `quest` table, as `/api/quests` returns it. */
+export type QuestType = {
+  id: string;
+  title: string;
+  status: QuestStatus;
+  /** "YYYY-MM"; null for a "next up" quest. */
+  date: string | null;
+  location: string | null;
+  description: string | null;
+  image: string | null;
+  /** Cloudinary video URL; set instead of `image`, never with it. */
+  video: string | null;
+  statValue: string | null;
+  statLabel: string | null;
+  order: number;
 };
