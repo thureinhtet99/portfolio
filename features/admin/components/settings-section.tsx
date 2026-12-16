@@ -2,13 +2,12 @@
 
 import { CustomLoading } from "@/components/shared/custom-loading";
 import { EmptyState } from "@/components/shared/empty-state";
+import { ExternalLink } from "@/components/shared/external-link";
 import { FileDropzone } from "@/components/shared/file-dropzone";
 import { TextField } from "@/components/shared/form-field";
 import { SettingsCard } from "@/components/shared/settings-card";
+import { SwitchField } from "@/components/shared/switch-field";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import countries from "@/data/countries.json";
 import { useImageUpload } from "@/hooks/use-image-upload";
 import { useSaveSettings, useSettings } from "@/hooks/use-settings";
@@ -17,7 +16,6 @@ import { parseCoordinates } from "@/lib/coordinates";
 import { SETTINGS_KEYS } from "@/lib/settings-keys";
 import { FileText } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { useState } from "react";
 import { FaGithub, FaLinkedin } from "react-icons/fa";
 import { toast } from "sonner";
@@ -122,29 +120,14 @@ function AvailabilityCard({ initial }: { initial: boolean }) {
   };
 
   return (
-    <Card>
-      <CardContent>
-        <div className="flex items-center justify-between">
-          <div className="space-y-2">
-            <Label
-              htmlFor="available"
-              className="text-base font-medium cursor-pointer"
-            >
-              Available for Work
-            </Label>
-            <p className="text-sm text-muted-foreground">
-              Show availability status on your homepage
-            </p>
-          </div>
-          <Switch
-            id="available"
-            checked={available}
-            onCheckedChange={handleToggle}
-            disabled={save.isPending}
-          />
-        </div>
-      </CardContent>
-    </Card>
+    <SwitchField
+      id="available"
+      label="Available for Work"
+      description="Show availability status on your homepage"
+      checked={available}
+      onCheckedChange={handleToggle}
+      disabled={save.isPending}
+    />
   );
 }
 
@@ -296,15 +279,10 @@ function ResumeCard({ hasResume }: { hasResume: boolean }) {
             size="lg"
             className="border hover:border-primary"
           >
-            <Link
-              href="/api/resume"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2"
-            >
-              <FileText className="h-4 w-4" />
+            <ExternalLink href="/api/resume">
+              <FileText className="size-4" />
               View Resume
-            </Link>
+            </ExternalLink>
           </Button>
         </div>
       )}

@@ -7,7 +7,7 @@ import { getResidenceCoordinates } from "@/features/home/services/location.servi
 import { parseCoordinates } from "@/lib/coordinates";
 import { getPostSummaries } from "@/features/posts/services/post.service";
 import { ProjectShowcaseCard } from "@/features/projects/components/project-showcase-card";
-import { getProjects } from "@/features/projects/services/project.service";
+import { getProjectsWithStars } from "@/features/projects/services/project.service";
 import { WorkExperienceWithRail } from "@/features/timeline/components/work-experience-with-rail";
 import { getWorkExperiences } from "@/features/timeline/services/work-experience.service";
 import { Suspense } from "react";
@@ -36,7 +36,7 @@ export default async function Home() {
 
   const [featuredProjects, experiences, latestPosts, location] =
     await Promise.all([
-      getProjects({ featured: true }),
+      getProjectsWithStars({ featured: true }),
       getWorkExperiences(),
       getPostSummaries(),
       configuredLocation ?? getResidenceCoordinates(residence),

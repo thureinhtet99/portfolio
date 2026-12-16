@@ -3,7 +3,7 @@
 import { TerminalDots } from "@/components/ui/terminal-dots";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 const REDIRECT_SECONDS = 120;
 const TYPE_SPEED = 35;
@@ -14,6 +14,7 @@ const ROUTES = [
   "/projects",
   "/timeline",
   "/posts",
+  "/quests",
   "/contact",
   "/leave-a-note",
 ];
@@ -27,13 +28,13 @@ export default function NotFound() {
   const [remainingSeconds, setRemainingSeconds] = useState(REDIRECT_SECONDS);
   const [isRedirectCancelled, setIsRedirectCancelled] = useState(false);
 
-  const navigateBack = () => {
+  const navigateBack = useCallback(() => {
     if (window.history.length > 1) {
       router.back();
     } else {
       router.replace("/");
     }
-  };
+  }, [router]);
 
   // Typewriter animation
   useEffect(() => {
@@ -77,7 +78,7 @@ export default function NotFound() {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [isTypingComplete, isRedirectCancelled, remainingSeconds]);
+  }, [isTypingComplete, isRedirectCancelled, remainingSeconds, navigateBack]);
 
   return (
     <div className="page-shell flex min-h-[80vh] items-center justify-center px-3 py-10 sm:px-4 sm:py-16">
@@ -95,6 +96,7 @@ export default function NotFound() {
         <div className="space-y-3 px-3 py-4 text-sm leading-relaxed sm:px-5 sm:py-6">
           <p className="flex flex-wrap gap-2">
             <span className="shrink-0 text-primary">guest@thureinhtet:~$</span>
+            <span className="break-all">cd {typedPath}</span>
           </p>
 
           {isTypingComplete && (
@@ -142,7 +144,14 @@ export default function NotFound() {
                     auto-redirecting in{" "}
                     <span className="tabular-nums text-primary text-sm sm:text-base">
                       {remainingSeconds}s
-                    </span>
+                    </span>{" "}
+                    <button
+                      type="button"
+                      onClick={() => setIsRedirectCancelled(true)}
+                      className="underline hover:bg-primary hover:text-background"
+                    >
+                      cancel
+                    </button>
                   </>
                 )}
               </p>

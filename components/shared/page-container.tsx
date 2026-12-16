@@ -2,10 +2,11 @@ import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 
 const WIDTHS = {
-  sm: "max-w-2xl",
-  md: "max-w-4xl",
-  lg: "max-w-5xl",
-  xl: "max-w-7xl",
+  "2xl": "max-w-2xl",
+  "3xl": "max-w-3xl",
+  "4xl": "max-w-4xl",
+  "5xl": "max-w-5xl",
+  "7xl": "max-w-7xl",
 } as const;
 
 /**
@@ -13,7 +14,7 @@ const WIDTHS = {
  * centred column. `compact` is for detail pages, which sit closer to the navbar.
  */
 export function PageContainer({
-  size = "lg",
+  size = "5xl",
   compact = false,
   className,
   children,

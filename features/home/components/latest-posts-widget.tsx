@@ -1,25 +1,20 @@
-import { PostSummaryType } from "@/types/index.type";
-import { format } from "date-fns";
+import { EmptyState } from "@/components/shared/empty-state";
+import { WidgetCard } from "@/components/shared/widget-card";
+import { formatDate } from "@/lib/format";
+import type { PostSummaryType } from "@/types/index.type";
 import Link from "next/link";
 import { ViewTransition } from "react";
 import { FaRegFileAlt } from "react-icons/fa";
 
 export function LatestPostsWidget({ posts }: { posts: PostSummaryType[] }) {
-  const visible = posts.slice(0, 4);
-
   return (
-    <div className="w-full p-4 sm:p-5 border border-muted-foreground/20 rounded-md">
-      <div className="flex items-center gap-2 mb-4">
-        <FaRegFileAlt className="h-4 w-4 text-primary" />
-        <h3 className="text-sm font-semibold">Latest Posts</h3>
-      </div>
-
-      {visible.length > 0 ? (
+    <WidgetCard icon={FaRegFileAlt} title="Latest Posts">
+      {posts.length > 0 ? (
         <ul className="space-y-2">
-          {visible.map((post) => (
+          {posts.map((post) => (
             <li
               key={post.id}
-              className="group flex items-baseline justify-between text-sm"
+              className="flex items-baseline justify-between gap-4 text-sm"
             >
               <ViewTransition
                 name={`post-title-${post.slug}`}
@@ -33,16 +28,18 @@ export function LatestPostsWidget({ posts }: { posts: PostSummaryType[] }) {
                   {post.title}
                 </Link>
               </ViewTransition>
-              <span className="shrink-0 flex items-center gap-x-4">
-                <span className="text-muted-foreground/70">-</span>
-                {format(new Date(post.createdAt), "dd MMM yyyy")}
+              <span className="flex shrink-0 items-center gap-x-4">
+                <span aria-hidden="true" className="text-muted-foreground/70">
+                  -
+                </span>
+                {formatDate(post.createdAt)}
               </span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className=" text-xs text-muted-foreground">No posts yet.</p>
+        <EmptyState variant="compact" message="No posts yet." />
       )}
-    </div>
+    </WidgetCard>
   );
 }

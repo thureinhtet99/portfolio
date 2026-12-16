@@ -66,6 +66,7 @@ This is the current folder structure:
 │   │   │   ├── location-map.tsx
 │   │   │   └── location-map-client.tsx
 │   │   └── services/
+│   │       ├── katib.service.ts
 │   │       └── location.service.ts
 │   │
 │   ├── about/
@@ -77,6 +78,7 @@ This is the current folder structure:
 │   │   │   ├── projects-view.tsx
 │   │   │   ├── project-showcase-card.tsx
 │   │   │   ├── project-detail-view.tsx
+│   │   │   ├── project-preview.tsx
 │   │   │   └── contributors-section.tsx
 │   │   └── services/
 │   │       └── project.service.ts
@@ -127,7 +129,6 @@ This is the current folder structure:
 │       │   ├── quests-section.tsx
 │       │   ├── work-experiences-section.tsx
 │       │   ├── projects-section.tsx
-│       │   ├── project-credentials-panel.tsx
 │       │   ├── posts-section.tsx
 │       │   └── assistant-section.tsx
 │       ├── hooks/
@@ -150,6 +151,9 @@ This is the current folder structure:
 │   ├── providers/
 │   │   └── query-provider.tsx
 │   ├── shared/                                   # named exports only
+│   │   ├── page-container.tsx, page-header.tsx    -> wrap every public page
+│   │   ├── markdown.tsx, tag-list.tsx, widget-card.tsx, external-link.tsx
+│   │   ├── social-links.tsx, project-links.tsx, project-credentials-panel.tsx, switch-field.tsx
 │   │   ├── admin-list-section.tsx, admin-section-header.tsx, admin-item-card.tsx
 │   │   ├── admin-item-actions.tsx, icon-action-button.tsx
 │   │   ├── admin-form-card.tsx, form-field.tsx, form-actions.tsx
@@ -165,7 +169,7 @@ This is the current folder structure:
 │   ├── base-url.ts, cache-tags.ts, query-keys.ts
 │   ├── settings.ts, settings-keys.ts             # keys are client-safe, settings.ts is server-only
 │   ├── cloudinary.ts, video-upload.ts, github.ts, github-repo.ts, ids.ts
-│   ├── coordinates.ts, rate-limit.ts
+│   ├── coordinates.ts, rate-limit.ts, format.ts   # format.ts: formatDate / formatMonth
 │   ├── get-cached-contributions.ts, fetch-contributions.ts
 │   └── utils.ts
 │
@@ -190,7 +194,6 @@ This is the current folder structure:
 │   ├── use-crud.ts                               # useCrudResource — generic admin CRUD via TanStack Query
 │   ├── use-settings.ts                           # useSettings / useSaveSettings
 │   ├── use-confirm-delete.ts
-│   ├── use-github-contributors.ts
 │   ├── use-media-upload.ts
 │   ├── use-image-upload.ts
 │   └── use-media-query.ts                        # useMediaQuery — matchMedia via useSyncExternalStore (false on the server)
@@ -250,7 +253,7 @@ This is the current folder structure:
 - One `route.ts` per resource in `app/api/<resource>/`
 - Method convention: `GET` list, `POST` create (201), `PUT` update (id in body), `PATCH` bulk reorder only (`{ items: [{ id, order }] }`), `DELETE` (`?id=` query param)
 - Export each verb as `adminRoute(...)` (or `publicRoute(...)` for open reads) from `lib/api/handler.ts`; it checks the session and turns thrown errors into responses, so handlers contain no `try/catch`
-- Always return `{ success: boolean, data?, error? }` via `ok()` / `fail()` from `lib/api/response.ts` (the chat and `send` routes are the documented exceptions)
+- Always return `{ success: boolean, data?, error? }` via `ok()` / `fail()` from `lib/api/response.ts` (the streamed chat routes are the one documented exception)
 - Validate with a Zod schema from `lib/schemas/` via `parseBody()` (the admin forms use the same schema): `400` on invalid input, `404` when a lookup misses (`updateById` / `deleteById` do this), `409` on a duplicate slug, `500` only for unexpected errors
 - List-like columns are `jsonText()` columns: read and write plain arrays, never `JSON.parse` / `JSON.stringify`
 
@@ -258,7 +261,7 @@ This is the current folder structure:
 
 - Composition
 - Reusable hooks (`useAdminCrudSection`, `useCrudResource`, `useImageUpload`, `useSettings`) over hand-rolled fetch/state per admin section
-- Reusable components
+- Reusable components: public pages use `PageContainer` + `PageHeader`; Markdown goes through `Markdown`; new-tab links use `ExternalLink`; dates use `formatDate` / `formatMonth` from `lib/format.ts`, never `format(new Date(...))`
 
 **Avoid**
 

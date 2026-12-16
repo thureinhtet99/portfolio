@@ -104,6 +104,11 @@ export default async function RootLayout({
   );
 
   const viewCount = siteViews.toLocaleString();
+  const socialUrls = {
+    githubUrl: settings.githubUrl,
+    linkedinUrl: settings.linkedinUrl,
+    emailUrl: settings.emailUrl,
+  };
   // Hidden unless a key is configured and the owner has switched it on.
   const assistantAvailable =
     isAssistantKeyConfigured() && assistantConfig.enabled;
@@ -124,10 +129,8 @@ export default async function RootLayout({
             <div className="mx-auto flex w-full flex-col justify-center">
               <TopNavbar
                 viewCount={viewCount}
-                githubUrl={settings.githubUrl || ""}
-                linkedinUrl={settings.linkedinUrl || ""}
-                emailUrl={settings.emailUrl || ""}
                 questsImage={questsImage}
+                {...socialUrls}
               />
               <Suspense>
                 <TooltipProvider>
@@ -143,12 +146,8 @@ export default async function RootLayout({
               })}
             />
           </main>
-          <Footer />
-          {assistantAvailable && (
-            <>
-              <AssistantLauncher />
-            </>
-          )}
+          <Footer viewCount={viewCount} {...socialUrls} />
+          {assistantAvailable && <AssistantLauncher />}
         </QueryProvider>
         <SpeedInsights />
         <Analytics />

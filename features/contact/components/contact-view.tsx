@@ -1,5 +1,7 @@
 "use client";
 
+import { PageContainer } from "@/components/shared/page-container";
+import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -11,168 +13,125 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { apiRequest, jsonRequest } from "@/lib/api-client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import axios from "axios";
-import { Send } from "lucide-react";
-import { ControllerRenderProps, useForm } from "react-hook-form";
+import { Loader2, Send } from "lucide-react";
+import { type Control, useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { contactSchema, type ContactInput } from "../schema";
+import { type ContactInput, contactSchema } from "../schema";
 
 export function ContactView() {
   const form = useForm<ContactInput>({
     resolver: zodResolver(contactSchema),
-    defaultValues: {
-      name: "",
-      email: "",
-      subject: "",
-      message: "",
-    },
+    defaultValues: { name: "", email: "", subject: "", message: "" },
   });
 
   const { isPending, mutate } = useMutation({
-    mutationFn: async (data: ContactInput) => {
-      const response = await axios.post("/api/send", data);
-      return response.data;
-    },
+    mutationFn: (data: ContactInput) =>
+      apiRequest(
+        "/api/send",
+        jsonRequest("POST", data),
+        "Failed to send message",
+      ),
     onSuccess: () => {
       toast.success("Message sent successfully");
       form.reset();
     },
-    onError: (error: Error) => {
-      const msg =
-        (error as { response?: { data?: { error?: string } } })?.response?.data
-          ?.error || error.message;
-      toast.error(`Failed to send message: ${msg}`);
-    },
+    onError: (error) => toast.error(`Failed to send message: ${error.message}`),
   });
 
-  const onSubmit = (data: ContactInput) => {
-    mutate(data);
-  };
-
   return (
-    <div className="page-shell">
-      <section className="px-6 py-16 sm:py-20">
-        <div className="mx-auto max-w-2xl space-y-12">
-          <div className="space-y-2 text-center">
-            <h1 className="text-4xl font-bold tracking-[-0.03em] sm:text-5xl">
-              Contact
-            </h1>
-            <p className="text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-              Have a question or want to work together? Send me a message and
-              I&apos;ll get back to you as soon as possible.
-            </p>
+    <PageContainer size="2xl" className="space-y-12">
+      <PageHeader
+        title="Contact"
+        description="Have a question or want to work together? Send me a message and I'll get back to you as soon as possible."
+      />
+
+      <Form {...form}>
+        <form
+          onSubmit={form.handleSubmit((data) => mutate(data))}
+          className="space-y-6"
+        >
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+            <ContactField
+              control={form.control}
+              name="name"
+              label="Name"
+              placeholder="Enter your name"
+            />
+            <ContactField
+              control={form.control}
+              name="email"
+              label="Email"
+              placeholder="Enter your email"
+              type="email"
+            />
           </div>
+          <ContactField
+            control={form.control}
+            name="subject"
+            label="Subject"
+            placeholder="What is this about?"
+          />
+          <ContactField
+            control={form.control}
+            name="message"
+            label="Message"
+            placeholder="Your message here..."
+            multiline
+          />
 
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({
-                    field,
-                  }: {
-                    field: ControllerRenderProps<ContactInput>;
-                  }) => (
-                    <FormItem>
-                      <FormLabel>Name</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Enter your name" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+          <Button type="submit" className="w-full" disabled={isPending}>
+            {isPending ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Send className="size-4" aria-hidden="true" />
+            )}
+            {isPending ? "Sending..." : "Send Message"}
+          </Button>
+        </form>
+      </Form>
+    </PageContainer>
+  );
+}
 
-                <FormField
-                  control={form.control}
-                  name="email"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Email</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Enter your email" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <FormField
-                control={form.control}
-                name="subject"
-                render={({
-                  field,
-                }: {
-                  field: ControllerRenderProps<ContactInput>;
-                }) => (
-                  <FormItem>
-                    <FormLabel>Subject</FormLabel>
-                    <FormControl>
-                      <Input placeholder="What is this about?" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+function ContactField({
+  control,
+  name,
+  label,
+  placeholder,
+  type = "text",
+  multiline = false,
+}: {
+  control: Control<ContactInput>;
+  name: keyof ContactInput;
+  label: string;
+  placeholder: string;
+  type?: string;
+  multiline?: boolean;
+}) {
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{label}</FormLabel>
+          <FormControl>
+            {multiline ? (
+              <Textarea
+                placeholder={placeholder}
+                className="min-h-30 resize-y"
+                {...field}
               />
-
-              <FormField
-                control={form.control}
-                name="message"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Message</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="Your message here..."
-                        className="min-h-[120px] resize-y"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <Button type="submit" className="w-full" disabled={isPending}>
-                {isPending ? (
-                  <>
-                    <svg
-                      className="mr-2 h-4 w-4 animate-spin"
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                    >
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                      />
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                      />
-                    </svg>
-                    Sending...
-                  </>
-                ) : (
-                  <>
-                    <Send className="h-4 w-4" />
-                    Send Message
-                  </>
-                )}
-              </Button>
-            </form>
-          </Form>
-        </div>
-      </section>
-    </div>
+            ) : (
+              <Input type={type} placeholder={placeholder} {...field} />
+            )}
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
   );
 }

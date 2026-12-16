@@ -3,7 +3,8 @@ import {
   getProjectBySlug,
   getProjectSlugs,
 } from "@/features/projects/services/project.service";
-import { getRepoStars } from "@/lib/github";
+import { getRepoContributors, getRepoStars } from "@/lib/github";
+import { parseRepo } from "@/lib/github-repo";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -30,10 +31,17 @@ export default async function ProjectPage({ params }: Params) {
 
   if (!project) notFound();
 
+  const repo = parseRepo(project.githubUrl);
+  const [stargazersCount, contributors] = await Promise.all([
+    getRepoStars(project.githubUrl),
+    repo ? getRepoContributors(repo.owner, repo.repo) : null,
+  ]);
+
   return (
     <ProjectDetailView
       project={project}
-      stargazersCount={await getRepoStars(project.githubUrl)}
+      stargazersCount={stargazersCount}
+      contributors={contributors?.ok ? contributors.contributors : []}
     />
   );
 }

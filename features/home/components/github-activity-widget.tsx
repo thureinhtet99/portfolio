@@ -1,102 +1,62 @@
-"use client";
-
+import { EmptyState } from "@/components/shared/empty-state";
+import { ExternalLink } from "@/components/shared/external-link";
+import { WidgetCard } from "@/components/shared/widget-card";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import Link from "next/link";
 import { BsActivity } from "react-icons/bs";
-
-export type KatibCommitItem = {
-  repo: string;
-  additions: number;
-  deletions: number;
-  commitUrl: string;
-  committedDate: string;
-  oid: string;
-  messageHeadline: string;
-  messageBody: string;
-};
-
-export type KatibLanguage = {
-  size: number;
-  name: string;
-  color: string;
-};
+import type { KatibCommit, KatibLanguage } from "../services/katib.service";
 
 type Props = {
-  commits: KatibCommitItem[];
+  commits: KatibCommit[];
   languages: KatibLanguage[];
 };
 
 export function GitHubActivityWidget({ commits, languages }: Props) {
-  const hasCommits = commits.length > 0;
-  const hasLanguages = languages.length > 0;
-
-  if (!hasCommits && !hasLanguages) {
+  if (commits.length === 0 && languages.length === 0) {
     return (
-      <div className="w-full p-4 sm:p-5 border border-muted-foreground/20 rounded-md">
-        <div className="flex items-center gap-2 mb-4">
-          <BsActivity className="h-4 w-4 text-primary" />
-          <h3 className="text-sm font-semibold">Recent commits</h3>
-        </div>
-        <p className="text-sm text-muted-foreground/80">Activity unavailable</p>
-      </div>
+      <WidgetCard icon={BsActivity} title="Recent commits">
+        <EmptyState variant="compact" message="Activity unavailable" />
+      </WidgetCard>
     );
   }
 
   const totalSize = languages.reduce((sum, l) => sum + l.size, 0);
 
   return (
-    <div className="w-full p-4 sm:p-5 border border-muted-foreground/20 rounded-md">
-      <div className="flex items-center gap-2 mb-4">
-        <BsActivity className="h-4 w-4 text-primary" />
-        <h3 className="text-sm font-semibold">Recent commits</h3>
-      </div>
-
-      {/* Commit List */}
-      {hasCommits && (
-        <div className="space-y-2 mb-4">
+    <WidgetCard icon={BsActivity} title="Recent commits">
+      {commits.length > 0 && (
+        <ul className="mb-4 space-y-2">
           {commits.slice(0, 3).map((commit) => (
-            <div
+            <li
               key={commit.oid}
               className="flex items-start justify-between gap-2 text-sm"
             >
-              <div className="flex items-center gap-1 truncate">
-                <Link
-                  href={commit.commitUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="truncate block text-white hover:text-primary transition-colors"
-                >
+              <ExternalLink
+                href={commit.commitUrl}
+                className="truncate transition-colors hover:text-primary"
+              >
+                <span className="text-white">
                   {commit.repo.split("/").pop()}
-                </Link>
-                :
-                <Link
-                  href={commit.commitUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="truncate block hover:text-primary transition-colors"
-                >
-                  {commit.messageHeadline}
-                </Link>
-              </div>
-              <div className="flex items-center gap-2">
+                </span>
+                : {commit.messageHeadline}
+              </ExternalLink>
+              <span className="flex shrink-0 items-center gap-2">
                 {commit.additions > 0 && (
-                  <span className="text-green-400"> +{commit.additions}</span>
+                  <span className="text-green-400">+{commit.additions}</span>
                 )}
                 {commit.deletions > 0 && (
-                  <span className="text-red-400"> -{commit.deletions}</span>
+                  <span className="text-red-400">-{commit.deletions}</span>
                 )}
-              </div>
-            </div>
+              </span>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
-      {/* Language Bar */}
-      {hasLanguages && (
+      {languages.length > 0 && (
         <div className="flex h-2 w-full overflow-hidden rounded-md border border-muted-foreground/20">
           {languages.map((lang) => {
             const percent = totalSize > 0 ? (lang.size / totalSize) * 100 : 0;
@@ -104,22 +64,22 @@ export function GitHubActivityWidget({ commits, languages }: Props) {
               <Tooltip key={lang.name}>
                 <TooltipTrigger asChild>
                   <div
-                    className="h-full transition-all"
+                    className="h-full"
                     style={{
                       width: `${percent}%`,
                       backgroundColor: lang.color,
                     }}
-                    title={`${lang.name}: ${Math.round(percent)}%`}
+                    aria-label={`${lang.name}: ${Math.round(percent)}%`}
                   />
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p>{lang.name}</p>
+                  {lang.name} · {Math.round(percent)}%
                 </TooltipContent>
               </Tooltip>
             );
           })}
         </div>
       )}
-    </div>
+    </WidgetCard>
   );
 }

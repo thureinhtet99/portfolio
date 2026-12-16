@@ -4,11 +4,11 @@ import { AdminSectionHeader } from "@/components/shared/admin-section-header";
 import { CustomLoading } from "@/components/shared/custom-loading";
 import { DeleteConfirmBox } from "@/components/shared/delete-confirm-box";
 import { EmptyState } from "@/components/shared/empty-state";
+import { SwitchField } from "@/components/shared/switch-field";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { APP_CONFIG } from "@/config/app-config";
 import { useConfirmDelete } from "@/hooks/use-confirm-delete";
 import { useCrudResource } from "@/hooks/use-crud";
@@ -135,16 +135,15 @@ export default function AssistantSection() {
                 </p>
               )}
 
-              <div className="flex items-center gap-4">
-                <Label htmlFor="assistant-enabled">Assistant enabled</Label>
-                <Switch
-                  id="assistant-enabled"
-                  checked={enabled}
-                  onCheckedChange={(checked) =>
-                    setDraft((current) => ({ ...current, enabled: checked }))
-                  }
-                />
-              </div>
+              <SwitchField
+                id="assistant-enabled"
+                label="Assistant enabled"
+                description="Show the chat button to visitors (within the budgets below)."
+                checked={enabled}
+                onCheckedChange={(checked) =>
+                  setDraft((current) => ({ ...current, enabled: checked }))
+                }
+              />
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">

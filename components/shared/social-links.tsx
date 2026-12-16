@@ -18,20 +18,21 @@ type Item = {
 
 /** Icon links to the owner's profiles (from settings) and the site's source code. */
 export function SocialLinks({ githubUrl, linkedinUrl, emailUrl }: SocialUrls) {
-  const items: Item[] = [
-    githubUrl && { href: githubUrl, label: "GitHub profile", icon: FaGithub },
-    linkedinUrl && {
-      href: linkedinUrl,
-      label: "LinkedIn profile",
-      icon: FaLinkedin,
-    },
-    emailUrl && { href: emailUrl, label: "Send email", icon: FaEnvelope },
+  const candidates: (Item | null)[] = [
+    githubUrl
+      ? { href: githubUrl, label: "GitHub profile", icon: FaGithub }
+      : null,
+    linkedinUrl
+      ? { href: linkedinUrl, label: "LinkedIn profile", icon: FaLinkedin }
+      : null,
+    emailUrl ? { href: emailUrl, label: "Send email", icon: FaEnvelope } : null,
     {
       href: SOURCE_CODE_URL,
       label: "View source code on GitHub",
       icon: FaCode,
     },
-  ].filter((item): item is Item => Boolean(item));
+  ];
+  const items = candidates.filter((item) => item !== null);
 
   return (
     <div className="flex items-center gap-4">

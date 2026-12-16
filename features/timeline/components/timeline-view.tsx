@@ -9,8 +9,11 @@ import {
   TimescaleViewport,
   TimescaleYear,
 } from "@/components/ui/timescale";
-import { TimelineType } from "@/types/index.type";
-import ReactMarkdown from "react-markdown";
+import type { TimelineType } from "@/types/index.type";
+import { EmptyState } from "@/components/shared/empty-state";
+import { Markdown } from "@/components/shared/markdown";
+import { PageContainer } from "@/components/shared/page-container";
+import { PageHeader } from "@/components/shared/page-header";
 
 type TimescaleEntry =
   | {
@@ -66,72 +69,47 @@ function buildTimescaleEntries(
   return out;
 }
 
-export default function TimelineView({
-  timelines,
-}: {
-  timelines: TimelineType[];
-}) {
-  if (timelines.length === 0) {
-    return (
-      <div className="page-shell px-4 py-16 sm:px-6 sm:py-20">
-        <div className="mx-auto max-w-5xl">
-          <p className="text-sm text-muted-foreground">No timeline data yet.</p>
-        </div>
-      </div>
-    );
-  }
-
+export function TimelineView({ timelines }: { timelines: TimelineType[] }) {
   const entries = buildTimescaleEntries(timelines, new Date().getFullYear());
 
-  if (entries.length === 0) {
-    return (
-      <div className="page-shell px-4 py-16 sm:px-6 sm:py-20">
-        <div className="mx-auto max-w-5xl">
-          <p className="text-sm text-muted-foreground">No timeline data yet.</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="py-16 sm:py-20">
-      <div className="mx-auto max-w-5xl space-y-16 px-6">
-        <header className="space-y-2">
-          <h1 className="section-heading">Timeline</h1>
-          <p className="text-sm max-w-prose text-muted-foreground">
-            Notable moments
-          </p>
-        </header>
-        {/* Desktop: horizontal timescale */}
-        <div className="hidden md:block overflow-x-hidden w-full max-w-full">
-          <TimescaleIntroScroll>
-            <TimescaleRoot
-              orientation="horizontal"
-              className="w-full max-w-full scroll-fade overflow-x-hidden"
-            >
-              <TimescaleViewport className="max-w-full">
-                <TimescaleTrack>
-                  <TimescaleRail />
-                  <TimelineEntries entries={entries} />
-                </TimescaleTrack>
-              </TimescaleViewport>
-            </TimescaleRoot>
-          </TimescaleIntroScroll>
-        </div>
-        {/* Mobile: vertical timescale */}
-        <TimescaleRoot
-          orientation="vertical"
-          className="w-full max-w-full md:hidden"
-        >
-          <TimescaleViewport className="max-w-full">
-            <TimescaleTrack>
-              <TimescaleRail />
-              <TimelineEntries entries={entries} />
-            </TimescaleTrack>
-          </TimescaleViewport>
-        </TimescaleRoot>
-      </div>
-    </div>
+    <PageContainer size="5xl" className="space-y-16">
+      <PageHeader title="Timeline" description="Notable moments" />
+      {entries.length === 0 ? (
+        <EmptyState message="No timeline entries yet." />
+      ) : (
+        <>
+          {/* Desktop: horizontal timescale */}
+          <div className="hidden md:block overflow-x-hidden w-full max-w-full">
+            <TimescaleIntroScroll>
+              <TimescaleRoot
+                orientation="horizontal"
+                className="w-full max-w-full scroll-fade overflow-x-hidden"
+              >
+                <TimescaleViewport className="max-w-full">
+                  <TimescaleTrack>
+                    <TimescaleRail />
+                    <TimelineEntries entries={entries} />
+                  </TimescaleTrack>
+                </TimescaleViewport>
+              </TimescaleRoot>
+            </TimescaleIntroScroll>
+          </div>
+          {/* Mobile: vertical timescale */}
+          <TimescaleRoot
+            orientation="vertical"
+            className="w-full max-w-full md:hidden"
+          >
+            <TimescaleViewport className="max-w-full">
+              <TimescaleTrack>
+                <TimescaleRail />
+                <TimelineEntries entries={entries} />
+              </TimescaleTrack>
+            </TimescaleViewport>
+          </TimescaleRoot>
+        </>
+      )}
+    </PageContainer>
   );
 }
 
@@ -150,26 +128,7 @@ function TimelineEntries({ entries }: { entries: TimescaleEntry[] }) {
             <TimescaleYear>{entry.year}</TimescaleYear>
             <TimescaleContent className="space-y-4 typeset">
               <p className="text-base mt-6">{entry.title}</p>
-              {entry.description && (
-                <div className="prose prose-base prose-invert text-muted-foreground">
-                  <ReactMarkdown
-                    components={{
-                      a: ({ children, href }) => (
-                        <a
-                          href={href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="hover:bg-primary hover:text-background text-muted-foreground underline"
-                        >
-                          {children}
-                        </a>
-                      ),
-                    }}
-                  >
-                    {entry.description}
-                  </ReactMarkdown>
-                </div>
-              )}
+              {entry.description && <Markdown>{entry.description}</Markdown>}
             </TimescaleContent>
           </TimescaleItem>
         ),

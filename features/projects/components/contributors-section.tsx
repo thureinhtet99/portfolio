@@ -1,67 +1,59 @@
-"use client";
-
+import { ExternalLink } from "@/components/shared/external-link";
 import {
   Avatar,
   AvatarFallback,
   AvatarGroup,
   AvatarImage,
 } from "@/components/ui/avatar";
-import { useGithubContributors } from "@/hooks/use-github-contributors";
-import Link from "next/link";
+import type { GitHubContributor } from "@/types/index.type";
 
+const GITHUB_PREFIX = "https://github.com/";
+
+/** GitHub contributors (fetched on the server) followed by the manually added collaborators. */
 export function ContributorsSection({
-  org,
-  repo,
+  contributors,
   manualCollaborators,
 }: {
-  org: string;
-  repo: string;
+  contributors: GitHubContributor[];
   manualCollaborators: string[];
 }) {
-  const { data: contributors = [] } = useGithubContributors(org, repo);
-
-  const hasContributors =
-    contributors.length > 0 || manualCollaborators.length > 0;
-
-  if (!hasContributors) return null;
+  const total = contributors.length + manualCollaborators.length;
+  if (total === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-sm">
-        Contributor{contributors.length > 0 ? "s" : ""}:{" "}
-      </span>
+    <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+      <span className="text-sm">Contributor{total > 1 ? "s" : ""}:</span>
 
       <AvatarGroup>
         {contributors.map((contributor) => (
-          <Link
+          <ExternalLink
             key={contributor.login}
             href={contributor.html_url}
-            target="_blank"
-            rel="noopener noreferrer"
             title={`${contributor.login} (${contributor.contributions} contributions)`}
           >
             <Avatar className="hover:border hover:border-primary">
-              <AvatarImage src={contributor.avatar_url} />
+              <AvatarImage
+                src={contributor.avatar_url}
+                alt={contributor.login}
+              />
               <AvatarFallback>
                 {contributor.login[0].toUpperCase()}
               </AvatarFallback>
             </Avatar>
-          </Link>
+          </ExternalLink>
         ))}
-        {manualCollaborators.map((collab, i) => {
-          const username = collab.replace("https://github.com/", "");
+        {manualCollaborators.map((url) => {
+          const username = url.replace(GITHUB_PREFIX, "");
           return (
-            <Link
-              key={`manual-${i}`}
-              href={collab}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Avatar>
-                <AvatarImage src={`https://github.com/${username}.png`} />
-                <AvatarFallback>{username[0].toUpperCase()}</AvatarFallback>
+            <ExternalLink key={url} href={url} title={username}>
+              <Avatar className="hover:border hover:border-primary">
+                <AvatarImage
+                  src={`${GITHUB_PREFIX}${username}.png`}
+                  alt={username}
+                />
+                <AvatarFallback>{username[0]?.toUpperCase()}</AvatarFallback>
               </Avatar>
-            </Link>
+            </ExternalLink>
           );
         })}
       </AvatarGroup>

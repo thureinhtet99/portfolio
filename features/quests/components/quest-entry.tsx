@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 import { videoPosterUrl } from "@/lib/video-upload";
 import { MapPin } from "lucide-react";
 import Image from "next/image";
-import ReactMarkdown from "react-markdown";
+import { Markdown } from "@/components/shared/markdown";
 import { type DatedQuest, formatQuestMonth, questMonthParts } from "../utils";
 import { TRAIL_LINE } from "./trail";
 
@@ -86,9 +86,9 @@ export function QuestEntry({ quest, side, isLatest }: Props) {
         </p>
 
         {quest.description && (
-          <div className="prose prose-sm prose-invert max-w-none text-muted-foreground sm:prose-base">
-            <ReactMarkdown>{quest.description}</ReactMarkdown>
-          </div>
+          <Markdown size="sm" className="max-w-none sm:prose-base">
+            {quest.description}
+          </Markdown>
         )}
       </div>
     </article>

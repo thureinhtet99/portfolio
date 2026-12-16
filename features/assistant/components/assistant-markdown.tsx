@@ -1,8 +1,9 @@
+import { ExternalLink } from "@/components/shared/external-link";
+import { MARKDOWN_LINK_CLASS } from "@/components/shared/markdown";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 
-const linkClass =
-  "underline underline-offset-4 transition-colors hover:bg-primary hover:text-background";
+const linkClass = MARKDOWN_LINK_CLASS;
 
 /**
  * Renders model output. Raw HTML is never rendered (react-markdown ignores it
@@ -31,14 +32,9 @@ export function AssistantMarkdown({
             }
             if (href && /^(https?:|mailto:)/i.test(href)) {
               return (
-                <a
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={linkClass}
-                >
+                <ExternalLink href={href} className={linkClass}>
                   {label}
-                </a>
+                </ExternalLink>
               );
             }
             return <span>{label}</span>;

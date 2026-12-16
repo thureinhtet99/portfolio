@@ -117,7 +117,8 @@ Prose blocks (bio, intro) stay readable via `prose` + a `max-w-*` wrapper on the
 ### 4.1 Grid rhythm
 
 - Page-level vertical rhythm: `.page-shell` applies `space-y-20` between major sections.
-- Section internal padding: `px-6 py-16 sm:py-20` is the standard section wrapper (hero uses a taller `py-20 sm:py-40`).
+- Section internal padding: `px-6 py-16 sm:py-20` is the standard section wrapper (hero uses a taller `py-20 sm:py-40`; detail pages use `py-12`).
+- **Page layout rule:** every public page renders inside `PageContainer` (`components/shared/page-container.tsx`), which supplies the page shell, the section padding and the column width (`size`: `2xl` posts/contact/leave a note, `3xl` detail pages, `4xl` about, `5xl` timeline/quests, `7xl` project grid; `compact` for detail pages). List pages open with `PageHeader`: a left-aligned `text-4xl font-bold tracking-[-0.02em]` h1 and an optional muted subtitle. Don't hand-write the wrapper or a centred page title. The homepage (hero + `.section-heading` sections) and detail pages (their title morphs from the card) are the exceptions.
 - Card internal padding: `p-4`/`p-5` for widget-style panels; shadcn `Card` defaults (`py-6`, `px-6` via `CardHeader`/`CardContent`) for dialogs and form cards.
 
 ### 4.2 Container widths
@@ -137,8 +138,7 @@ Defined once in `globals.css` `@layer components`:
 | ----------------------- | --------------------------------------------------------- |
 | App shell (nav, footer) | `max-w-[90rem]` — via `.app-shell`                        |
 | Page shell              | `max-w-[90rem]` with `space-y-20` — via `.page-shell`     |
-| Section content         | `max-w-5xl` (most sections) or `max-w-4xl` (about, techs) |
-| Contact form            | `max-w-2xl` (implicit in form width)                      |
+| Section content         | `PageContainer` `size` (see the page layout rule in §4.1) |
 
 ### 4.3 Radius
 
@@ -147,7 +147,9 @@ Defined once in `globals.css` `@layer components`:
 ## 5. Elevation & Surface
 
 - **Flat** — text sections, no card, no shadow (about intro, contact copy).
-- **Panel** — bordered `div` (`border border-muted-foreground/20 rounded-md p-4`/`p-5`) for widget-style blocks (location, message, quote, GitHub activity).
+- **Panel** — bordered `div` (`border border-muted-foreground/20 rounded-md p-4`/`p-5`) for widget-style blocks. Homepage widgets use `WidgetCard` (`components/shared/widget-card.tsx`: accent icon, title, optional aside on the right) rather than repeating the shell.
+- **Empty states** — always `EmptyState`: the default (centred, `py-12`) for a page's main list, `variant="compact"` (one muted `text-sm` line) inside widgets and homepage sections.
+- **Tags** — always `TagList` (tag icon + `Badge variant="outline"`, optional `limit` with a "+N" badge) for post tags and project technologies, on cards, detail pages and the admin.
 - **Card component** — `components/ui/card.tsx`: `rounded-lg py-6 shadow-[0_18px_50px_-38px_rgba(34,34,34,0.38)] backdrop-blur-sm`, no border by default. Used for admin panels, the login form (with an added `border`).
 
 **Texture:** a fixed, full-viewport SVG noise overlay (`body::before`, `feTurbulence`, `opacity: 0.08`) sits above everything (`z-index: 9999`, `pointer-events: none`) to add grain to the flat dark background. This is a deliberate global effect — don't add competing background textures per-page.

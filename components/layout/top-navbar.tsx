@@ -6,15 +6,15 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { SocialLinks, type SocialUrls } from "@/components/shared/social-links";
 import { cn } from "@/lib/utils";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, Menu, MessageSquare, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { BiQuestionMark } from "react-icons/bi";
-import { FaCode, FaEnvelope, FaGithub, FaLinkedin } from "react-icons/fa";
 import { MdOutlineTimeline } from "react-icons/md";
 import { imageCards, navLinks, routeLabels } from "./data/nav-links";
 
@@ -35,15 +35,10 @@ const moreLinks = [
 
 export function TopNavbar({
   viewCount = "0",
-  githubUrl = "",
-  linkedinUrl = "",
-  emailUrl = "",
   questsImage = null,
-}: {
+  ...socialUrls
+}: SocialUrls & {
   viewCount?: string;
-  githubUrl?: string;
-  linkedinUrl?: string;
-  emailUrl?: string;
   /** Newest quest photo (or video frame) for the Quests card; null shows an icon. */
   questsImage?: string | null;
 }) {
@@ -236,23 +231,7 @@ export function TopNavbar({
             className="overflow-hidden shadow-lg shadow-black/10 sm:hidden"
           >
             <div className="flex flex-col gap-6 px-6 py-4">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMobileOpen(false)}
-                  className={cn(
-                    "transition-colors hover:bg-primary hover:text-background",
-                    isActive(link.href)
-                      ? "text-white"
-                      : "text-muted-foreground",
-                  )}
-                >
-                  {link.label}
-                </Link>
-              ))}
-
-              {[...imageCards, ...moreLinks].map((link) => (
+              {[...navLinks, ...imageCards, ...moreLinks].map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
@@ -270,50 +249,7 @@ export function TopNavbar({
 
               <div className="flex items-center justify-between mt-6">
                 <span className="text-xs">{viewCount} views</span>
-                <div className="flex items-center gap-4">
-                  {githubUrl && (
-                    <Link
-                      href={githubUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="GitHub profile"
-                      className="hover:text-primary transition-colors"
-                    >
-                      <FaGithub className="h-5 w-5" aria-hidden="true" />
-                    </Link>
-                  )}
-                  {linkedinUrl && (
-                    <Link
-                      href={linkedinUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="LinkedIn profile"
-                      className="hover:text-primary transition-colors"
-                    >
-                      <FaLinkedin className="h-5 w-5" aria-hidden="true" />
-                    </Link>
-                  )}
-                  {emailUrl && (
-                    <Link
-                      href={emailUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="Send email"
-                      className="hover:text-primary transition-colors"
-                    >
-                      <FaEnvelope className="h-5 w-5" aria-hidden="true" />
-                    </Link>
-                  )}
-                  <Link
-                    href="https://github.com/thureinhtet99/portfolio"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="View source code on GitHub"
-                    className="hover:text-primary transition-colors"
-                  >
-                    <FaCode className="h-5 w-5" aria-hidden="true" />
-                  </Link>
-                </div>
+                <SocialLinks {...socialUrls} />
               </div>
             </div>
           </motion.div>

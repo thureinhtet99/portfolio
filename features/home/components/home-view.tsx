@@ -1,10 +1,14 @@
+import { EmptyState } from "@/components/shared/empty-state";
+import { ExternalLink } from "@/components/shared/external-link";
+import { Markdown } from "@/components/shared/markdown";
+import { WidgetCard } from "@/components/shared/widget-card";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Mail, MapPin, MoveRight, Quote } from "lucide-react";
 import Link from "next/link";
-import React, { ReactNode } from "react";
+import { Fragment, type ComponentType, type ReactNode } from "react";
 import { FaFile, FaGithub, FaLinkedin } from "react-icons/fa";
 import { LuMessageCircleMore } from "react-icons/lu";
-import ReactMarkdown from "react-markdown";
 import { LocationMapClient } from "./location-map-client";
 import { PronounceButton } from "./pronounce-button";
 
@@ -41,48 +45,18 @@ export function HomeView({
   contributionsSection,
 }: Props) {
   const socialItems = [
-    socialLinks.github ? (
-      <Link
-        key="github"
-        href={socialLinks.github}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="group flex items-center gap-1.5"
-      >
-        <FaGithub className="h-4 w-4 group-hover:text-primary" />
-        <span className="transition-colors group-hover:bg-primary group-hover:text-background">
-          GitHub
-        </span>
-      </Link>
-    ) : null,
-    socialLinks.linkedin ? (
-      <Link
-        key="linkedin"
-        href={socialLinks.linkedin}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="group flex items-center gap-1.5"
-      >
-        <FaLinkedin className="h-4 w-4 group-hover:text-primary" />
-        <span className="transition-colors group-hover:bg-primary group-hover:text-background">
-          LinkedIn
-        </span>
-      </Link>
-    ) : null,
-    resume ? (
-      <Link
-        key="resume"
-        href="/api/resume"
-        target="_blank"
-        className="group flex items-center gap-1.5"
-      >
-        <FaFile className="h-4 w-4 group-hover:text-primary" />
-        <span className="transition-colors group-hover:bg-primary group-hover:text-background">
-          Resume
-        </span>
-      </Link>
-    ) : null,
-  ].filter((item): item is React.ReactElement => item !== null);
+    socialLinks.github && {
+      href: socialLinks.github,
+      label: "GitHub",
+      icon: FaGithub,
+    },
+    socialLinks.linkedin && {
+      href: socialLinks.linkedin,
+      label: "LinkedIn",
+      icon: FaLinkedin,
+    },
+    resume && { href: "/api/resume", label: "Resume", icon: FaFile },
+  ].filter((item) => typeof item === "object" && item !== null);
 
   return (
     <div className="page-shell">
@@ -90,7 +64,7 @@ export function HomeView({
       <section id="hero-section" className="px-6 py-20 sm:py-60">
         <div className="mx-auto max-w-5xl space-y-6">
           <div className="space-y-4">
-            <span className="text-muted-foreground text-md sm:text-base ">
+            <span className="text-sm text-muted-foreground sm:text-base">
               Good to see you!
             </span>
             <h1 className="group flex items-center gap-4 text-4xl font-bold text-muted-foreground sm:text-5xl md:text-6xl">
@@ -104,62 +78,41 @@ export function HomeView({
               />
             </h1>
 
-            <div className="leading-relaxed">
-              {intro && (
-                <div className="prose prose-base prose-invert sm:prose-lg text-muted-foreground text-base sm:text-lg">
-                  <ReactMarkdown
-                    components={{
-                      a: ({ children, href }) => (
-                        <a
-                          href={href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="hover:bg-primary hover:text-background text-white"
-                        >
-                          {children}
-                        </a>
-                      ),
-                    }}
-                  >
-                    {intro}
-                  </ReactMarkdown>
-                </div>
-              )}
-            </div>
+            {intro && (
+              <Markdown
+                size="lg"
+                className="text-base leading-relaxed sm:text-lg [&_a]:text-white"
+              >
+                {intro}
+              </Markdown>
+            )}
           </div>
 
           {/* Social Links Row */}
           <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
             {socialItems.map((item, idx) => (
-              <React.Fragment key={item.key}>
-                {idx > 0 && (
-                  <span aria-hidden="true" className="text-muted-foreground/30">
-                    |
-                  </span>
-                )}
-                {item}
-              </React.Fragment>
+              <Fragment key={item.label}>
+                {idx > 0 && <Divider />}
+                <SocialLink {...item} />
+              </Fragment>
             ))}
-            {socialItems.length > 0 && (
-              <span
-                aria-hidden="true"
-                className="text-muted-foreground/30 hidden sm:inline"
-              >
-                |
-              </span>
-            )}
+            {socialItems.length > 0 && <Divider className="hidden sm:inline" />}
             <span
               aria-label={
                 available
                   ? "Available for work — currently accepting new projects"
                   : "Not available for work"
               }
-              className={`flex items-center gap-1.5 ${available ? "text-primary" : "text-muted-foreground"}`}
+              className={cn(
+                "flex items-center gap-1.5",
+                available ? "text-primary" : "text-muted-foreground",
+              )}
             >
               <div
-                className={`relative h-2 w-2 rounded-full ${
-                  available ? "bg-primary" : "bg-muted-foreground/40"
-                }`}
+                className={cn(
+                  "relative size-2 rounded-full",
+                  available ? "bg-primary" : "bg-muted-foreground/40",
+                )}
               >
                 {available && (
                   <span
@@ -202,7 +155,7 @@ export function HomeView({
               {projects}
             </div>
           ) : (
-            <p className="text-sm">No featured projects yet.</p>
+            <EmptyState variant="compact" message="No featured projects yet." />
           )}
         </div>
       </section>
@@ -211,7 +164,9 @@ export function HomeView({
       <section id="experience-section" className="px-6 py-16 sm:pt-20">
         <div className="mx-auto max-w-5xl space-y-10">
           <h2 className="section-heading">Experiences</h2>
-          {experience ?? <p className="text-sm">No experiences yet.</p>}
+          {experience ?? (
+            <EmptyState variant="compact" message="No experiences yet." />
+          )}
         </div>
       </section>
 
@@ -232,45 +187,44 @@ export function HomeView({
       <section id="widgets-section" className="px-6 py-16 sm:pt-20">
         <div className="mx-auto max-w-5xl space-y-6">
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-4">
-            {/* Currently Based In */}
-            <div className="p-5 border border-muted-foreground/20 rounded-md sm:col-span-4 lg:col-span-2">
-              <div className="flex justify-between items-center mb-4">
-                <div className="flex items-center gap-2">
-                  <MapPin className="h-4 w-4 text-primary" />
-                  <h3 className="text-sm font-semibold">Currently Based In</h3>
-                </div>
-                <p className="capitalize text-sm">{residence}</p>
-              </div>
-
+            <WidgetCard
+              icon={MapPin}
+              title="Currently Based In"
+              aside={<p className="text-sm capitalize">{residence}</p>}
+              className="sm:col-span-4 lg:col-span-2"
+            >
               <LocationMapClient
                 fallbackLat={lat}
                 fallbackLng={lng}
                 label={residence}
               />
-            </div>
+            </WidgetCard>
 
-            {/* Leave message */}
-            <div className="w-full flex flex-col justify-between p-4 sm:p-5 border border-muted-foreground/20 rounded-md sm:col-span-4 md:col-span-2 lg:col-span-1">
-              <div className="space-y-4">
-                <h3 className="text-sm font-semibold flex items-center gap-2">
-                  <LuMessageCircleMore className="h-4 w-4 text-primary" />
-                  Leave a message
-                </h3>
-                <p className="text-sm">
-                  Always open to great projects and good conversations.
-                </p>
-              </div>
-              <Button asChild size="sm" className="w-full sm:w-1/2 self-end">
-                <Link href="/contact" className="flex items-center gap-2">
-                  <Mail className="h-4 w-4" />
+            <WidgetCard
+              icon={LuMessageCircleMore}
+              title="Leave a message"
+              className="flex flex-col justify-between sm:col-span-4 md:col-span-2 lg:col-span-1"
+            >
+              <p className="text-sm">
+                Always open to great projects and good conversations.
+              </p>
+              <Button
+                asChild
+                size="sm"
+                className="mt-4 w-full self-end sm:w-1/2"
+              >
+                <Link href="/contact">
+                  <Mail className="size-4" />
                   Send me
                 </Link>
               </Button>
-            </div>
+            </WidgetCard>
 
-            {/* Quote */}
-            <blockquote className="relative w-full flex flex-col justify-between gap-4 p-5 sm:p-6 border border-muted-foreground/20 rounded-md sm:col-span-4 md:col-span-2 lg:col-span-1">
-              <Quote className="absolute -top-3 -left-2 size-6 text-muted-foreground/60 fill-muted-foreground/20" />
+            <blockquote className="relative flex w-full flex-col justify-between gap-4 rounded-md border border-muted-foreground/20 p-4 sm:col-span-4 sm:p-5 md:col-span-2 lg:col-span-1">
+              <Quote
+                aria-hidden="true"
+                className="absolute -top-3 -left-2 size-6 fill-muted-foreground/20 text-muted-foreground/60"
+              />
               <p className="text-sm leading-relaxed italic">
                 All that we are is the result of what we have thought.
               </p>
@@ -283,5 +237,35 @@ export function HomeView({
         </div>
       </section>
     </div>
+  );
+}
+
+function Divider({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn("text-muted-foreground/30", className)}
+    >
+      |
+    </span>
+  );
+}
+
+function SocialLink({
+  href,
+  label,
+  icon: Icon,
+}: {
+  href: string;
+  label: string;
+  icon: ComponentType<{ className?: string }>;
+}) {
+  return (
+    <ExternalLink href={href} className="group flex items-center gap-1.5">
+      <Icon className="size-4 group-hover:text-primary" />
+      <span className="transition-colors group-hover:bg-primary group-hover:text-background">
+        {label}
+      </span>
+    </ExternalLink>
   );
 }

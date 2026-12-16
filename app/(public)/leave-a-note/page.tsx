@@ -1,4 +1,4 @@
-import LeaveANoteView from "@/features/leave-a-note/components/leave-a-note-view";
+import { LeaveANoteView } from "@/features/leave-a-note/components/leave-a-note-view";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {

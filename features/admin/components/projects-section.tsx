@@ -8,26 +8,25 @@ import { DatePicker } from "@/components/shared/date-picker";
 import { DeleteConfirmBox } from "@/components/shared/delete-confirm-box";
 import { FormActions } from "@/components/shared/form-actions";
 import { FormField, TextField } from "@/components/shared/form-field";
+import { ExternalLink } from "@/components/shared/external-link";
 import { ImageUploadField } from "@/components/shared/image-upload-field";
+import { ProjectCredentialsPanel } from "@/components/shared/project-credentials-panel";
+import { ProjectLinks } from "@/components/shared/project-links";
+import { SwitchField } from "@/components/shared/switch-field";
+import { TagList } from "@/components/shared/tag-list";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { APP_CONFIG } from "@/config/app-config";
-import { useGithubContributors } from "@/hooks/use-github-contributors";
 import { useImageUpload } from "@/hooks/use-image-upload";
-import { parseRepo } from "@/lib/github-repo";
+import { formatMonth } from "@/lib/format";
 import { projectInputSchema } from "@/lib/schemas/project";
 import { generateSlug, joinList, splitList } from "@/lib/utils";
 import type { DemoCredentialType, ProjectType } from "@/types/index.type";
 import { format, parseISO } from "date-fns";
-import { ExternalLink } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { FaGithub } from "react-icons/fa";
 import { DEMO_CREDENTIAL_ROLES } from "../constants";
 import { useAdminCrudSection } from "../hooks/use-admin-crud-section";
-import { ProjectCredentialsPanel } from "./project-credentials-panel";
 
 type ProjectForm = {
   slug: string;
@@ -304,14 +303,13 @@ function ProjectFormCard({
         placeholder={"https://github.com/user1\nhttps://github.com/user2"}
       />
 
-      <div className="p-4 sm:p-6">
-        <div className="mb-2">
+      <div className="space-y-4">
+        <div className="space-y-1">
           <h4 className="text-base font-semibold tracking-[-0.02em]">
             Demo Access
           </h4>
           <p className="text-sm text-muted-foreground">
-            These credentials are optional and will be shown publicly on the
-            project card and detail view.
+            Optional. Anything entered here is public.
           </p>
         </div>
 
@@ -341,24 +339,13 @@ function ProjectFormCard({
         </div>
       </div>
 
-      <div className="space-y-0.5">
-        <Label
-          htmlFor="featured"
-          className="flex items-center justify-between space-x-2 p-4 rounded-lg border cursor-pointer"
-        >
-          <div className="space-y-0.5">
-            <span className="text-base font-medium">Featured Project</span>
-            <p className="text-sm text-muted-foreground">
-              Display this project on the homepage
-            </p>
-          </div>
-          <Switch
-            id="featured"
-            checked={form.featured}
-            onCheckedChange={(featured) => patch({ featured })}
-          />
-        </Label>
-      </div>
+      <SwitchField
+        id="project-featured"
+        label="Featured Project"
+        description="Display this project on the homepage"
+        checked={form.featured}
+        onCheckedChange={(featured) => patch({ featured })}
+      />
 
       <FormActions
         onSave={onSave}
@@ -390,8 +377,8 @@ function DemoAccountFields({
   onPasswordChange: (value: string) => void;
 }) {
   return (
-    <div className="p-4">
-      <div className="mb-3">
+    <div className="space-y-3 rounded-lg border p-4">
+      <div>
         <p className="text-sm font-medium">{title}</p>
         <p className="text-xs text-muted-foreground">{description}</p>
       </div>
@@ -425,11 +412,6 @@ function ProjectCard({
   isEditing: boolean;
   actions: React.ReactNode;
 }) {
-  const repo = parseRepo(project.githubUrl);
-  const { data: githubContributors = [] } = useGithubContributors(
-    repo?.owner ?? "",
-    repo?.repo ?? "",
-  );
   const manualCollaborators = project.collaborators ?? [];
 
   return (
@@ -459,31 +441,10 @@ function ProjectCard({
             {project.featured && <Badge>Featured</Badge>}
             {project.startDate && (
               <span className="flex items-center text-xs gap-1">
-                {format(parseISO(project.startDate), "MMM yyyy")}
+                {formatMonth(project.startDate)}
               </span>
             )}
-            {project.githubUrl && (
-              <Link
-                href={project.githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${project.title} on GitHub`}
-                className="inline-flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors"
-              >
-                <FaGithub className="h-4 w-4" />
-              </Link>
-            )}
-            {project.liveUrl && (
-              <Link
-                href={project.liveUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${project.title} live site`}
-                className="inline-flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors"
-              >
-                <ExternalLink className="h-4 w-4" />
-              </Link>
-            )}
+            <ProjectLinks project={project} size="sm" />
           </div>
           <ProjectCredentialsPanel
             credentials={project.demoCredentials}
@@ -497,46 +458,21 @@ function ProjectCard({
           </p>
         )}
 
-        {project.technologies && project.technologies.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {project.technologies.map((tech) => (
-              <Badge key={tech} variant="outline">
-                {tech}
-              </Badge>
-            ))}
-          </div>
-        )}
+        <TagList tags={project.technologies} />
 
-        {(githubContributors.length > 0 || manualCollaborators.length > 0) && (
+        {manualCollaborators.length > 0 && (
           <div className="mt-2">
-            <p className="text-sm font-medium mb-1">Collaborators:</p>
+            <p className="mb-1 text-sm font-medium">Collaborators:</p>
             <div className="flex flex-wrap gap-3">
-              {githubContributors.map((contributor) => (
-                <Link
-                  key={contributor.login}
-                  href={contributor.html_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={collaboratorLinkClass}
-                >
-                  <FaGithub className="h-4 w-4" />
-                  {contributor.login}
-                  <span className="text-xs text-muted-foreground/85">
-                    ({contributor.contributions})
-                  </span>
-                </Link>
-              ))}
               {manualCollaborators.map((collaborator) => (
-                <Link
+                <ExternalLink
                   key={collaborator}
                   href={collaborator}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className={collaboratorLinkClass}
                 >
-                  <FaGithub className="h-4 w-4" />
+                  <FaGithub className="size-4" />
                   {collaborator.replace("https://github.com/", "")}
-                </Link>
+                </ExternalLink>
               ))}
             </div>
           </div>
