@@ -2,6 +2,7 @@ import { db } from "@/db/client";
 import { project } from "@/db/schema";
 import {
   getProjects,
+  getProjectsWithStars,
   toProject,
 } from "@/features/projects/services/project.service";
 import { deleteById, reorderRows, updateById } from "@/lib/api/crud";
@@ -10,7 +11,6 @@ import { parseBody, reorderSchema, requireId } from "@/lib/api/parse";
 import { ok } from "@/lib/api/response";
 import { CACHE_TAGS, expireCache } from "@/lib/cache-tags";
 import { destroyByUrl } from "@/lib/cloudinary";
-import { getRepoStars } from "@/lib/github";
 import { newId } from "@/lib/ids";
 import { projectInputSchema, projectUpdateSchema } from "@/lib/schemas/project";
 
@@ -18,19 +18,13 @@ import { projectInputSchema, projectUpdateSchema } from "@/lib/schemas/project";
 // GitHub star counts (one request per project, so it is opt-in).
 export const GET = publicRoute("Failed to fetch projects", async (req) => {
   const { searchParams } = new URL(req.url);
-  const projects = await getProjects(
-    searchParams.get("featured") === "true" ? { featured: true } : undefined,
-  );
-
-  if (searchParams.get("stars") !== "true") return ok(projects);
+  const options =
+    searchParams.get("featured") === "true" ? { featured: true } : undefined;
 
   return ok(
-    await Promise.all(
-      projects.map(async (p) => ({
-        ...p,
-        stargazersCount: await getRepoStars(p.githubUrl),
-      })),
-    ),
+    searchParams.get("stars") === "true"
+      ? await getProjectsWithStars(options)
+      : await getProjects(options),
   );
 });
 

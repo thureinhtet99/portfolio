@@ -1,6 +1,7 @@
 import { db } from "@/db/client";
 import { project } from "@/db/schema";
 import { CACHE_TAGS, CONTENT_REVALIDATE_SECONDS } from "@/lib/cache-tags";
+import { getRepoStars } from "@/lib/github";
 import { asc, eq } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 
@@ -64,3 +65,18 @@ export const getProjectSlugs = unstable_cache(
   ["project-slugs"],
   { revalidate: CONTENT_REVALIDATE_SECONDS, tags: [CACHE_TAGS.projects] },
 );
+
+/**
+ * `getProjects` plus each repository's GitHub star count, for the project
+ * cards. Star counts are fetch-cached for a day (`getRepoStars`).
+ */
+export async function getProjectsWithStars(options?: { featured?: boolean }) {
+  const projects = await getProjects(options);
+
+  return Promise.all(
+    projects.map(async (p) => ({
+      ...p,
+      stargazersCount: await getRepoStars(p.githubUrl),
+    })),
+  );
+}
