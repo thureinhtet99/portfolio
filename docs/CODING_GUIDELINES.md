@@ -19,7 +19,7 @@ This is the current folder structure:
 │   │   ├── leave-a-note/
 │   │   │   └── page.tsx                         -> renders <LeaveANoteView /> (giscus)
 │   │   ├── quests/
-│   │   │   └── page.tsx                         -> renders <QuestsView /> (placeholder)
+│   │   │   └── page.tsx                         -> renders <QuestsView /> (quests trail map)
 │   │   ├── projects/
 │   │   │   ├── page.tsx                         -> renders <ProjectsView />
 │   │   │   └── [slug]/
@@ -39,47 +39,64 @@ This is the current folder structure:
 │       ├── auth/[...all]/route.ts
 │       ├── projects/route.ts
 │       ├── timelines/route.ts
+│       ├── quests/route.ts
 │       ├── work-experiences/route.ts
 │       ├── posts/route.ts
 │       ├── settings/route.ts
 │       ├── resume/route.ts
 │       ├── send/route.ts
 │       ├── upload/route.ts
+│       ├── upload/video-signature/route.ts     -> signed direct-to-Cloudinary video uploads (admin)
+│       ├── chat/route.ts                       -> AI assistant, streamed NDJSON
+│       ├── chat/fit/route.ts                   -> job-description fit check
+│       ├── chat/build-context.ts, chat/shared.ts
+│       ├── chat-questions/route.ts             -> unanswered questions (admin)
+│       ├── chat-settings/route.ts              -> assistant switch + budgets (admin)
 │       └── github/contributors/route.ts
 │
 ├── features/
 │   ├── home/
-│   │   └── components/
-│   │       ├── home-view.tsx
-│   │       ├── widget-section.tsx
-│   │       ├── github-activity-widget.tsx
-│   │       ├── latest-posts-widget.tsx
-│   │       ├── contributions-section.tsx
-│   │       ├── location-map.tsx
-│   │       └── location-map-client.tsx
+│   │   ├── components/
+│   │   │   ├── home-view.tsx
+│   │   │   ├── widget-section.tsx
+│   │   │   ├── github-activity-widget.tsx
+│   │   │   ├── latest-posts-widget.tsx
+│   │   │   ├── contributions-section.tsx
+│   │   │   ├── pronounce-button.tsx
+│   │   │   ├── location-map.tsx
+│   │   │   └── location-map-client.tsx
+│   │   └── services/
+│   │       └── location.service.ts
 │   │
 │   ├── about/
 │   │   └── components/
 │   │       └── about-view.tsx
 │   │
 │   ├── projects/
-│   │   └── components/
-│   │       ├── projects-view.tsx
-│   │       ├── project-showcase-card.tsx
-│   │       ├── project-detail-view.tsx
-│   │       └── contributors-section.tsx
+│   │   ├── components/
+│   │   │   ├── projects-view.tsx
+│   │   │   ├── project-showcase-card.tsx
+│   │   │   ├── project-detail-view.tsx
+│   │   │   └── contributors-section.tsx
+│   │   └── services/
+│   │       └── project.service.ts
 │   │       (no data/ — DB-backed via app/api/projects)
 │   │
 │   ├── timeline/
-│   │   └── components/
-│   │       ├── timeline-view.tsx
-│   │       ├── work-experience-with-rail.tsx
-│   │       ├── timeline-year-rail.tsx
+│   │   ├── components/
+│   │   │   ├── timeline-view.tsx
+│   │   │   ├── work-experience-with-rail.tsx
+│   │   │   └── timeline-year-rail.tsx
+│   │   └── services/
+│   │       ├── timeline.service.ts
+│   │       └── work-experience.service.ts
 │   │
 │   ├── posts/
-│   │   └── components/
-│   │       ├── posts-view.tsx
-│   │       └── post-detail-view.tsx
+│   │   ├── components/
+│   │   │   ├── posts-view.tsx
+│   │   │   └── post-detail-view.tsx
+│   │   └── services/
+│   │       └── post.service.ts
 │   │       (no data/ — DB-backed via app/api/posts)
 │   │
 │   ├── leave-a-note/
@@ -99,7 +116,7 @@ This is the current folder structure:
 │   ├── assistant/
 │   │   ├── components/                      -> launcher (floating button + popover), panel, chat-message, prompt-input, fit-check tab, markdown
 │   │   ├── hooks/                           -> use-assistant-chat.ts, use-fit-check.ts, use-contain-wheel.ts
-│   │   ├── services/                        -> usage.service.ts (cost, budget, unanswered log)
+│   │   ├── services/                        -> config.service.ts (switch, budgets, key check), usage.service.ts (cost, budget, unanswered log)
 │   │   └── constants.ts, schema.ts, types.ts, prompt.ts (server-only)
 │   │
 │   └── admin/
@@ -113,8 +130,11 @@ This is the current folder structure:
 │       │   ├── project-credentials-panel.tsx
 │       │   ├── posts-section.tsx
 │       │   └── assistant-section.tsx
-│       └── data/
-│           └── menu-items.tsx
+│       ├── hooks/
+│       │   └── use-admin-crud-section.ts
+│       ├── data/
+│       │   └── menu-items.tsx
+│       └── constants.ts
 │
 ├── components/                                  # shared/global only
 │   ├── ui/                                       # shadcn primitives (new-york style)
@@ -144,8 +164,9 @@ This is the current folder structure:
 │   ├── auth.ts, auth-client.ts, require-admin.ts
 │   ├── base-url.ts, cache-tags.ts, query-keys.ts
 │   ├── settings.ts, settings-keys.ts             # keys are client-safe, settings.ts is server-only
-│   ├── cloudinary.ts, github.ts, github-repo.ts, ids.ts
-│   ├── get-cached-contributions.ts
+│   ├── cloudinary.ts, video-upload.ts, github.ts, github-repo.ts, ids.ts
+│   ├── coordinates.ts, rate-limit.ts
+│   ├── get-cached-contributions.ts, fetch-contributions.ts
 │   └── utils.ts
 │
 ├── db/
@@ -156,7 +177,7 @@ This is the current folder structure:
 │   └── json-text.ts                              # jsonText() column type for list-like columns
 │
 ├── drizzle/                                      # auto-generated, never hand-edited
-│   ├── 0000_moaning_salo.sql … 0008_remove_project_objectives.sql
+│   ├── 0000_moaning_salo.sql … 0013_remove_quest_stats.sql
 │   └── meta/
 │
 ├── data/                                         # only cross-feature/global static data
@@ -172,10 +193,15 @@ This is the current folder structure:
 │   ├── use-github-contributors.ts
 │   ├── use-media-upload.ts
 │   ├── use-image-upload.ts
-│   ├── use-media-query.ts                        # useMediaQuery — matchMedia via useSyncExternalStore (false on the server)
+│   └── use-media-query.ts                        # useMediaQuery — matchMedia via useSyncExternalStore (false on the server)
 │
 ├── config/
 │   └── app-config.ts
+│
+├── scripts/
+│   ├── create-admin.ts                           # npm run db:create-admin
+│   ├── db-reset.ts                               # npm run db:reset
+│   └── seed-local.ts                             # npm run db:seed
 │
 ├── public/
 │   ├── profile.jpg, profile.svg

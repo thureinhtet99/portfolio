@@ -2,7 +2,7 @@ import { db } from "@/db/client";
 import { setting } from "@/db/schema";
 import { CACHE_TAGS, CONTENT_REVALIDATE_SECONDS } from "@/lib/cache-tags";
 import { SETTINGS_KEYS } from "@/lib/settings-keys";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 
 export const getSettings = unstable_cache(
@@ -38,31 +38,24 @@ export async function getSiteViews(): Promise<number> {
 }
 
 /**
- * Increment the siteViews counter, inserting the row on first hit.
- * Safe to call on every homepage render — each call is a single
- * SELECT + UPDATE/INSERT and is idempotent on the count only by
- * race (acceptable for a public view counter).
+ * Increment the siteViews counter, inserting the row on first hit. A single
+ * upsert on the unique `key`, so concurrent renders never lose a count.
  */
 export async function incrementSiteViews(): Promise<void> {
-  const existing = await db
-    .select()
-    .from(setting)
-    .where(eq(setting.key, SETTINGS_KEYS.SITE_VIEWS))
-    .limit(1)
-    .all();
-
-  if (existing.length > 0) {
-    const current = Number(existing[0].value) || 0;
-    await db
-      .update(setting)
-      .set({ value: String(current + 1), updatedAt: new Date() })
-      .where(eq(setting.key, SETTINGS_KEYS.SITE_VIEWS));
-  } else {
-    await db.insert(setting).values({
+  const now = new Date();
+  await db
+    .insert(setting)
+    .values({
       id: crypto.randomUUID(),
       key: SETTINGS_KEYS.SITE_VIEWS,
       value: "1",
-      updatedAt: new Date(),
+      updatedAt: now,
+    })
+    .onConflictDoUpdate({
+      target: setting.key,
+      set: {
+        value: sql`CAST(CAST(${setting.value} AS INTEGER) + 1 AS TEXT)`,
+        updatedAt: now,
+      },
     });
-  }
 }

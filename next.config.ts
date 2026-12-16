@@ -13,12 +13,6 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "res.cloudinary.com",
       },
-      // TODO: delete
-      {
-        protocol: "https",
-        hostname: "media.wired.com",
-        pathname: "/photos/**",
-      },
     ],
   },
   turbopack: {
